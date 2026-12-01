@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-01T17:02:24.462Z",
+  "lastUpdated": "2026-12-01T17:02:34.727Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -265,16 +265,16 @@
       "status": "error",
       "instructions": "Run trend-search, topic-tracker, seo-keyword-research, script-engine, story-generator, web/n8n checks, and 5-stage verification.",
       "payloadTemplate": "{\n  \"topic\": \"Windows 11 Memory Optimization\",\n  \"categoryId\": 4,\n  \"channelId\": \"itcafeteria\"\n}",
-      "runCount": 2,
+      "runCount": 3,
       "successCount": 1,
-      "errorCount": 1,
-      "lastRunAt": "2026-12-01T17:02:24.462Z",
-      "lastDurationMs": 437,
+      "errorCount": 2,
+      "lastRunAt": "2026-12-01T17:02:34.727Z",
+      "lastDurationMs": 26,
       "lastStatusCode": 200,
       "lastResult": "Orchestrated 16 skill(s) for \"Windows 11 Memory Compression & Startup Optimizati\" -> BLOCKED",
       "isSystemCore": true,
       "createdAt": "2026-12-01T17:02:23.879Z",
-      "updatedAt": "2026-12-01T17:02:24.462Z"
+      "updatedAt": "2026-12-01T17:02:34.727Z"
     },
     {
       "id": "fn-multi-stage-verifier",
@@ -315,19 +315,45 @@
       "status": "error",
       "instructions": "Inspect executionLogs & rotationState, detect failure clusters or repetition drift, and remediate safely.",
       "payloadTemplate": "{\n  \"autoHeal\": false\n}",
-      "runCount": 2,
+      "runCount": 3,
       "successCount": 1,
-      "errorCount": 1,
-      "lastRunAt": "2026-12-01T17:02:23.997Z",
+      "errorCount": 2,
+      "lastRunAt": "2026-12-01T17:02:34.697Z",
       "lastDurationMs": 2,
       "lastStatusCode": 200,
-      "lastResult": "Analyzed 2 logs: 1 defect(s), 100% diversity.",
+      "lastResult": "Analyzed 4 logs: 4 defect(s), 100% diversity.",
       "isSystemCore": true,
       "createdAt": "2026-12-01T17:02:23.879Z",
-      "updatedAt": "2026-12-01T17:02:23.997Z"
+      "updatedAt": "2026-12-01T17:02:34.697Z"
     }
   ],
   "executionLogs": [
+    {
+      "id": "exec-1796144554727-30tw",
+      "functionId": "fn-architect-orchestrator",
+      "functionName": "Autonomous YouTube & Business Architect (16 Skills)",
+      "actionKey": "ARCHITECT_SKILL_ORCHESTRATOR",
+      "method": "POST",
+      "endpoint": "/api/architect/orchestrate",
+      "status": "error",
+      "statusCode": 200,
+      "durationMs": 26,
+      "timestamp": "2026-12-01T17:02:34.727Z",
+      "summary": "Orchestrated 16 skill(s) for \"Windows 11 Memory Compression & Startup Optimizati\" -> BLOCKED"
+    },
+    {
+      "id": "exec-1796144554697-jey5",
+      "functionId": "fn-execution-pattern-analyzer",
+      "functionName": "Self-Improving Execution Pattern & Defect Analyzer",
+      "actionKey": "EXECUTION_PATTERN_ANALYZER",
+      "method": "POST",
+      "endpoint": "/api/architect/analyze-patterns",
+      "status": "error",
+      "statusCode": 200,
+      "durationMs": 2,
+      "timestamp": "2026-12-01T17:02:34.697Z",
+      "summary": "Analyzed 4 logs: 4 defect(s), 100% diversity."
+    },
     {
       "id": "exec-1796144544462-y12m",
       "functionId": "fn-architect-orchestrator",
