@@ -11658,6 +11658,25 @@ async function fetchPythonHealth(baseUrl) {
     return null;
   }
 }
+var pythonLibsCheckedAt = 0;
+var pythonLibsAvailable = false;
+function hasPythonCompanionDeps(pyBin) {
+  const now = Date.now();
+  if (now - pythonLibsCheckedAt < 6e4) {
+    return pythonLibsAvailable;
+  }
+  pythonLibsCheckedAt = now;
+  try {
+    execFileSync(pyBin, ["-c", "import flask, flask_cors, PIL, numpy"], {
+      stdio: "ignore",
+      timeout: 2500
+    });
+    pythonLibsAvailable = true;
+  } catch {
+    pythonLibsAvailable = false;
+  }
+  return pythonLibsAvailable;
+}
 async function ensurePythonCompanionRunning() {
   const { url, isExternal } = getLocalOrConfiguredPythonUrl();
   if (isExternal) {
@@ -11682,8 +11701,14 @@ async function ensurePythonCompanionRunning() {
       if (!fs7.existsSync(appPy)) {
         throw new Error("backend_ugc/app.py missing hai.");
       }
+      const pyBin = process.env.PYTHON_BIN || "python3";
+      if (!hasPythonCompanionDeps(pyBin)) {
+        throw new Error(
+          "Python Flask Companion packages (flask, flask-cors, pillow, numpy) is environment mein installed nahi hain; Docker/Render runtime mein active honge."
+        );
+      }
+      let exitedEarly = false;
       if (!pythonChildProc || pythonChildProc.killed) {
-        const pyBin = process.env.PYTHON_BIN || "python3";
         pythonChildProc = spawn(pyBin, [appPy], {
           cwd: UGC_PYTHON_DIR,
           env: {
@@ -11706,10 +11731,12 @@ async function ensurePythonCompanionRunning() {
           }
         });
         pythonChildProc.on("exit", () => {
+          exitedEarly = true;
           pythonChildProc = null;
         });
       }
       for (let i = 0; i < 24; i++) {
+        if (exitedEarly) break;
         const h = await fetchPythonHealth(localUrl);
         if (h?.ok) return localUrl;
         await new Promise((r) => setTimeout(r, 350));
