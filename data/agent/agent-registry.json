@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-01T17:03:48.300Z",
+  "lastUpdated": "2026-12-01T17:50:14.672Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -325,6 +325,56 @@
       "isSystemCore": true,
       "createdAt": "2026-12-01T17:02:23.879Z",
       "updatedAt": "2026-12-01T17:03:48.143Z"
+    },
+    {
+      "id": "fn-youtube-outlier-radar",
+      "actionKey": "YOUTUBE_OUTLIER_TOPIC_FINDER",
+      "name": "YouTube Outlier & Competitor Breakout Topic Finder",
+      "category": "Topic Research",
+      "description": "Scans live YouTube Competitor RSS feeds, YouTube Search Autocomplete, and GitHub/HN breakouts for untapped high-CTR outlier topics.",
+      "endpoint": "/api/topic-research/outlier-scan",
+      "method": "POST",
+      "schedule": "On Demand + Pre-Sprint",
+      "triggerType": "YouTube Growth Skill",
+      "enabled": true,
+      "status": "active",
+      "instructions": "Harvest live competitor RSS uploads and YouTube Suggest surges while blocking seen & published titles.",
+      "payloadTemplate": "{\n  \"channelId\": \"itcafeteria\",\n  \"categoryId\": 7,\n  \"aspectRatio\": \"9:16\"\n}",
+      "runCount": 1,
+      "successCount": 1,
+      "errorCount": 0,
+      "lastRunAt": "2026-12-01T17:50:14.671Z",
+      "lastDurationMs": 420,
+      "lastStatusCode": 200,
+      "lastResult": "YouTube outlier topic finder wired and ready.",
+      "isSystemCore": true,
+      "createdAt": "2026-12-01T17:50:14.671Z",
+      "updatedAt": "2026-12-01T17:50:14.671Z"
+    },
+    {
+      "id": "fn-rotating-topic-explorer",
+      "actionKey": "YOUTUBE_RETENTION_TOPIC_RADAR",
+      "name": "YouTube Retention & 10-Pattern Topic Radar",
+      "category": "Topic Research",
+      "description": "Cycles through 10 distinct topic discovery patterns with persistent anti-repetition memory so searches never loop on the same 5-6 topics.",
+      "endpoint": "/api/topic-research/next-batch",
+      "method": "POST",
+      "schedule": "Every Topic Research Run",
+      "triggerType": "10-Pattern Rotator",
+      "enabled": true,
+      "status": "active",
+      "instructions": "Advance research pattern cursor each run, combine YouTube Suggest/HN/GitHub/Reddit/RSS live signals, and deduplicate against seen history.",
+      "payloadTemplate": "{\n  \"channelId\": \"itcafeteria\",\n  \"categoryId\": 4,\n  \"aspectRatio\": \"9:16\"\n}",
+      "runCount": 1,
+      "successCount": 1,
+      "errorCount": 0,
+      "lastRunAt": "2026-12-01T17:50:14.671Z",
+      "lastDurationMs": 390,
+      "lastStatusCode": 200,
+      "lastResult": "10-pattern topic rotation & memory active.",
+      "isSystemCore": true,
+      "createdAt": "2026-12-01T17:50:14.671Z",
+      "updatedAt": "2026-12-01T17:50:14.671Z"
     }
   ],
   "executionLogs": [
