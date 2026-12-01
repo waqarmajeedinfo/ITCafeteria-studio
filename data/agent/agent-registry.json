@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-01T17:50:30.546Z",
+  "lastUpdated": "2026-12-01T17:50:37.269Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -340,16 +340,16 @@
       "status": "active",
       "instructions": "Harvest live competitor RSS uploads and YouTube Suggest surges while blocking seen & published titles.",
       "payloadTemplate": "{\n  \"channelId\": \"itcafeteria\",\n  \"categoryId\": 7,\n  \"aspectRatio\": \"9:16\"\n}",
-      "runCount": 1,
-      "successCount": 1,
+      "runCount": 2,
+      "successCount": 2,
       "errorCount": 0,
-      "lastRunAt": "2026-12-01T17:50:14.671Z",
-      "lastDurationMs": 420,
+      "lastRunAt": "2026-12-01T17:50:37.269Z",
+      "lastDurationMs": 6717,
       "lastStatusCode": 200,
-      "lastResult": "YouTube outlier topic finder wired and ready.",
+      "lastResult": "Outlier scan found 6 breakout topics (44 live RSS/autocomplete signals).",
       "isSystemCore": true,
       "createdAt": "2026-12-01T17:50:14.671Z",
-      "updatedAt": "2026-12-01T17:50:14.671Z"
+      "updatedAt": "2026-12-01T17:50:37.269Z"
     },
     {
       "id": "fn-rotating-topic-explorer",
@@ -378,6 +378,19 @@
     }
   ],
   "executionLogs": [
+    {
+      "id": "exec-1796147437269-74t6",
+      "functionId": "fn-youtube-outlier-radar",
+      "functionName": "YouTube Outlier & Competitor Breakout Topic Finder",
+      "actionKey": "YOUTUBE_OUTLIER_TOPIC_FINDER",
+      "method": "POST",
+      "endpoint": "/api/topic-research/outlier-scan",
+      "status": "success",
+      "statusCode": 200,
+      "durationMs": 6717,
+      "timestamp": "2026-12-01T17:50:37.269Z",
+      "summary": "Outlier scan found 6 breakout topics (44 live RSS/autocomplete signals)."
+    },
     {
       "id": "exec-1796147430546-8x99",
       "functionId": "fn-rotating-topic-explorer",
