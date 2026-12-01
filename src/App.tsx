@@ -47,7 +47,8 @@ import {
   Brain,
   Edit3,
   Database,
-  Terminal
+  Terminal,
+  Workflow
 } from 'lucide-react';
 
 import { ChannelAnalytics } from './components/ChannelAnalytics';
@@ -111,6 +112,7 @@ import { getAllPublishedVideos } from './lib/publishedLibraryStore';
 import { CATEGORIES_IT_CAFETERIA, CHANNEL_PROFILES } from './data/channelData';
 import { MultiUserManagerModal } from './components/MultiUserManagerModal';
 import { AgentManagementModal } from './components/AgentManagementModal';
+import { AutonomousArchitectStudio } from './components/AutonomousArchitectStudio';
 import { userAuthManager, USER_AUTH_UPDATED_EVENT, type UserSessionProfile } from './lib/userAuthStore';
 import { AuthGate } from './components/AuthGate';
 import { useGlobalScrollReveal } from './lib/useGlobalScrollReveal';
@@ -128,6 +130,7 @@ type TabType =
   | 'analytics'
   | 'pending'
   | 'autopilot'
+  | 'architect'
   | 'live'
   | 'signals'
   | 'calendar'
@@ -752,6 +755,7 @@ export default function App() {
     signals: <Rocket className="w-4 h-4 text-amber-400" />,
     benchmarking: <Users className="w-4 h-4 text-indigo-400" />,
     autopilot: <Cpu className="w-4 h-4 text-emerald-400" />,
+    architect: <Workflow className="w-4 h-4 text-cyan-400" />,
     simulator: <Bot className="w-4 h-4 text-cyan-400" />,
     community: <Vote className="w-4 h-4 text-rose-400" />,
     pending: <Clock className="w-4 h-4 text-amber-400" />,
@@ -788,6 +792,7 @@ export default function App() {
       case 'signals': return Boolean(perms.canAccessSignals);
       case 'benchmarking': return Boolean(perms.canAccessBenchmarking);
       case 'autopilot': return Boolean(perms.canUseAutopilot);
+      case 'architect': return perms.canAccessArchitect !== false;
       case 'simulator': return Boolean(perms.canAccessSimulator);
       case 'community': return Boolean(perms.canAccessCommunity);
       case 'pending': return Boolean(perms.canAccessPending);
@@ -1369,6 +1374,11 @@ export default function App() {
           {activeTab === 'autopilot' && (
             <ErrorBoundary fallbackTitle="Autopilot Engine Error Auto-Recovered">
               <AutopilotManager onNavigateTab={(tab) => selectTab(tab as TabType)} />
+            </ErrorBoundary>
+          )}
+          {activeTab === 'architect' && (
+            <ErrorBoundary fallbackTitle="Autonomous Architect Error Recovered">
+              <AutonomousArchitectStudio onNavigateTab={(tab) => selectTab(tab as TabType)} />
             </ErrorBoundary>
           )}
           {activeTab === 'live' && (

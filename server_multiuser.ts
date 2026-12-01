@@ -36,8 +36,9 @@ export interface UserPermissions {
   canAccessSignals: boolean;
   canAccessBenchmarking: boolean;
 
-  // Autopilot & Automation Modules (3)
+  // Autopilot & Automation Modules (4)
   canUseAutopilot: boolean;
+  canAccessArchitect: boolean;
   canAccessSimulator: boolean;
   canAccessCommunity: boolean;
 
@@ -75,6 +76,7 @@ export const DEFAULT_ADMIN_PERMISSIONS: UserPermissions = {
   canAccessSignals: true,
   canAccessBenchmarking: true,
   canUseAutopilot: true,
+  canAccessArchitect: true,
   canAccessSimulator: true,
   canAccessCommunity: true,
   canAccessPending: true,
@@ -104,6 +106,7 @@ export const DEFAULT_STANDARD_PERMISSIONS: UserPermissions = {
   canAccessSignals: true,
   canAccessBenchmarking: true,
   canUseAutopilot: true,
+  canAccessArchitect: true,
   canAccessSimulator: true,
   canAccessCommunity: true,
   canAccessPending: true,

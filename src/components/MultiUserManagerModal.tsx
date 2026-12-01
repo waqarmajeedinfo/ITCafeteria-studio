@@ -368,6 +368,7 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
       canAccessSignals: true,
       canAccessBenchmarking: true,
       canUseAutopilot: true,
+      canAccessArchitect: true,
       canAccessSimulator: true,
       canAccessCommunity: true,
       canAccessPending: true,
@@ -398,6 +399,7 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
       canAccessSignals: false,
       canAccessBenchmarking: false,
       canUseAutopilot: false,
+      canAccessArchitect: false,
       canAccessSimulator: false,
       canAccessCommunity: false,
       canAccessPending: false,
@@ -437,6 +439,7 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
         permissions: newAdminRole === 'admin'
           ? {
               canUseAutopilot: true,
+              canAccessArchitect: true,
               canEditChannels: true,
               canUseThumbnailStudio: true,
               canPublishScheduledPosts: true,
@@ -447,6 +450,7 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
             }
           : {
               canUseAutopilot: true,
+              canAccessArchitect: true,
               canEditChannels: true,
               canUseThumbnailStudio: true,
               canPublishScheduledPosts: true,
@@ -1765,10 +1769,10 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
                         </div>
                       </div>
 
-                      {/* Section 2: Autopilot & Automation Modules (3 Modules) */}
+                      {/* Section 2: Autopilot & Automation Modules (4 Modules) */}
                       <div className="space-y-2 pt-2 border-t border-slate-800/80">
                         <span className="text-[11px] font-bold text-purple-400 uppercase tracking-wider block">
-                          🤖 Autopilot &amp; Automation Modules (3 Modules):
+                          🤖 Autopilot &amp; Automation Modules (4 Modules):
                         </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                           <label className="flex items-center gap-2.5 p-2 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
@@ -1779,6 +1783,16 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
                               className="accent-purple-500 rounded"
                             />
                             <span className="text-slate-200">Autopilot Decision Engine</span>
+                          </label>
+
+                          <label className="flex items-center gap-2.5 p-2 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">
+                            <input
+                              type="checkbox"
+                              checked={permissionToggles.canAccessArchitect !== false}
+                              onChange={(e) => setPermissionToggles({ ...permissionToggles, canAccessArchitect: e.target.checked })}
+                              className="accent-purple-500 rounded"
+                            />
+                            <span className="text-slate-200">Autonomous Architect (16 Skills)</span>
                           </label>
 
                           <label className="flex items-center gap-2.5 p-2 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">

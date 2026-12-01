@@ -16,7 +16,13 @@ import {
 import { INTEGRATION_PUBLIC_PATHS, registerIntegrationRoutes } from './integrations';
 import { registerMultiUserRoutes } from './server_multiuser';
 import { registerTopicResearchRoutes } from './server_topic_research';
-import { registerAgentManagementRoutes } from './server_agent_management';
+import {
+  registerAgentManagementRoutes,
+  getAgentRegistrySnapshot,
+  recordAgentFunctionExecution,
+} from './server_agent_management';
+import { registerArchitectRoutes } from './server_architect';
+import { runMultiStageVerification } from './src/lib/autonomousArchitectEngine';
 import {
   registerGitHubSyncRoutes,
   scheduleGitHubSync,
@@ -2485,6 +2491,44 @@ DIALOGUE: "${dialogue}"`;
     });
     writeScriptRotationState(updatedRotationState);
 
+    const registrySnap = getAgentRegistrySnapshot();
+    const verificationReport = runMultiStageVerification({
+      channelId: channelName.toLowerCase().includes('beauty') ? 'beautyhub' : 'itcafeteria',
+      categoryId: categoryIdNum,
+      categoryName: category,
+      characterTag: tag,
+      topic: ideaTitle,
+      title,
+      hook: finalHook,
+      description: structuredDescription,
+      sceneCount: finalScenes.length,
+      scriptPatternId: activePattern.id,
+      customInstructions,
+      scenes: finalScenes,
+      phoneticRules: storedRules,
+      rotationState,
+      recentStories: rotationState.recentStories || [],
+      registryFunctions: registrySnap.functions,
+      executionLogs: registrySnap.executionLogs,
+      pipelineEnv: {
+        hasGeminiKey: Boolean((process.env.GEMINI_API_KEY || '').trim()),
+        githubConfigured: Boolean((process.env.GITHUB_TOKEN || '').trim() && (process.env.GITHUB_REPO || '').trim()),
+        renderReady: true,
+      },
+    });
+
+    recordAgentFunctionExecution({
+      functionId: 'fn-story-package-generator',
+      actionKey: 'GENERATE_STORY_PACKAGE',
+      functionName: '10-Scene Flow Script & Continuity Builder',
+      method: 'POST',
+      endpoint: '/api/ai/generate-story',
+      ok: verificationReport.overallPassed,
+      statusCode: 200,
+      durationMs: Math.max(1, providerAttempts.reduce((acc: number, a: any) => acc + (Number(a.durationMs) || 0), 0)),
+      summary: `Generated "${title.slice(0, 48)}" via ${providerUsed} (${verificationReport.overallStatus})`,
+    });
+
     const generatedStoryPayload = {
       title,
       hook: finalHook,
@@ -2510,6 +2554,7 @@ DIALOGUE: "${dialogue}"`;
       providerAttempts,
       practicalBlueprint,
       consistencyReport,
+      verificationReport,
       scriptPattern: {
         id: activePattern.id,
         order: activePattern.order,
@@ -2879,6 +2924,7 @@ registerIntegrationRoutes(app);
 registerMultiUserRoutes(app);
 registerTopicResearchRoutes(app);
 registerAgentManagementRoutes(app, () => port);
+registerArchitectRoutes(app, () => port);
 registerGitHubSyncRoutes(app);
 registerWcgRoutes(app);
 registerUgcRoutes(app);
@@ -2920,7 +2966,25 @@ async function startServer() {
       server: {
         middlewareMode: true,
         hmr: false,
+        ws: false,
       },
+      plugins: [
+        {
+          name: 'disable-vite-client-ws',
+          enforce: 'post',
+          transform(code, id) {
+            if (
+              id.endsWith('/vite/dist/client/client.mjs') ||
+              id.endsWith('\\vite\\dist\\client\\client.mjs')
+            ) {
+              return code.replace(
+                'transport.connect(createHMRHandler(handleMessage));',
+                '/* WebSocket disabled in middlewareMode when HMR is disabled */'
+              );
+            }
+          },
+        },
+      ],
       appType: 'spa',
     });
     app.use(viteServer.middlewares);

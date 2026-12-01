@@ -126,8 +126,9 @@ export const DEFAULT_MENU_STATE: MenuCustomizerState = {
     { id: 'signals', label: 'Growth Signals & Anomalies', groupId: 'core', isLocked: true, roleVisibility: 'all' },
     { id: 'benchmarking', label: 'Competitor Benchmarks', groupId: 'core', isLocked: true, roleVisibility: 'all' },
 
-    // Autopilot & Agents (3)
+    // Autopilot & Agents (4)
     { id: 'autopilot', label: 'Autopilot Coordinator', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
+    { id: 'architect', label: 'Autonomous Architect', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
     { id: 'simulator', label: 'Agent Flow Simulator', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
     { id: 'community', label: 'Community Polls', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
 
@@ -168,9 +169,22 @@ export function loadMenuConfig(): MenuCustomizerState {
             roleVisibility: it.roleVisibility || 'all'
           };
         });
+        const hasArchitect = sanitizedItems.some((it: MenuItemConfig) => it.id === 'architect');
+        const finalItems = hasArchitect
+          ? sanitizedItems
+          : [
+              ...sanitizedItems,
+              {
+                id: 'architect' as TabType,
+                label: 'Autonomous Architect',
+                groupId: 'automation',
+                isLocked: true,
+                roleVisibility: 'all' as const,
+              },
+            ];
         return {
           ...parsed,
-          items: sanitizedItems,
+          items: finalItems,
           buttonLabels: {
             ...DEFAULT_BUTTON_LABELS,
             ...(parsed.buttonLabels || {}),
