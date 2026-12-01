@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-01T17:50:49.424Z",
+  "lastUpdated": "2026-12-01T17:52:52.629Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -365,19 +365,32 @@
       "status": "active",
       "instructions": "Advance research pattern cursor each run, combine YouTube Suggest/HN/GitHub/Reddit/RSS live signals, and deduplicate against seen history.",
       "payloadTemplate": "{\n  \"channelId\": \"itcafeteria\",\n  \"categoryId\": 4,\n  \"aspectRatio\": \"9:16\"\n}",
-      "runCount": 4,
-      "successCount": 4,
+      "runCount": 5,
+      "successCount": 5,
       "errorCount": 0,
-      "lastRunAt": "2026-12-01T17:50:49.424Z",
-      "lastDurationMs": 12148,
+      "lastRunAt": "2026-12-01T17:52:52.629Z",
+      "lastDurationMs": 28828,
       "lastStatusCode": 200,
-      "lastResult": "Executed Pattern #4 (GitHub Trending & 0-Cost Open Tools); 6 non-duplicate topics surfaced.",
+      "lastResult": "Pattern #6 (20-App Deep Feature & Secrets Rotator): 6 fresh topics from 45 live signals.",
       "isSystemCore": true,
       "createdAt": "2026-12-01T17:50:14.671Z",
-      "updatedAt": "2026-12-01T17:50:49.424Z"
+      "updatedAt": "2026-12-01T17:52:52.629Z"
     }
   ],
   "executionLogs": [
+    {
+      "id": "exec-1796147572629-5y0f",
+      "functionId": "fn-rotating-topic-explorer",
+      "functionName": "YouTube Retention & 10-Pattern Topic Radar",
+      "actionKey": "YOUTUBE_RETENTION_TOPIC_RADAR",
+      "method": "POST",
+      "endpoint": "/api/profile/itcafeteria/topic-research",
+      "status": "success",
+      "statusCode": 200,
+      "durationMs": 28828,
+      "timestamp": "2026-12-01T17:52:52.629Z",
+      "summary": "Pattern #6 (20-App Deep Feature & Secrets Rotator): 6 fresh topics from 45 live signals."
+    },
     {
       "id": "exec-1796147449424-d9h3",
       "functionId": "fn-rotating-topic-explorer",
