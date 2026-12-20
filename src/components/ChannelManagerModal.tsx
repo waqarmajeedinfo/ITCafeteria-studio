@@ -34,7 +34,6 @@ import {
 import { CATEGORIES_IT_CAFETERIA } from '../data/channelData';
 import { dirtyManager } from '../lib/dirtyStore';
 import {
-  saveProfileResearchSettings,
   saveProfileCompetitors,
   saveProfileTopicBank,
   saveProfileLibrary,
@@ -117,8 +116,8 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
   const [aspectRatio, setAspectRatio] = useState<'9:16' | '16:9'>('9:16');
 
   // Channel-Specific Engine Configuration State
-  const [dialectTone, setDialectTone] = useState('formal');
-  const [flowPromptFormat, setFlowPromptFormat] = useState('cinematic_3d');
+  const [dialectTone, setDialectTone] = useState('lahori_conversational');
+  const [flowPromptFormat, setFlowPromptFormat] = useState('split_screen');
   const [duplicateStrictness, setDuplicateStrictness] = useState('balanced');
   const [autonomousPriority, setAutonomousPriority] = useState<'URGENT' | 'HIGH' | 'NORMAL'>('HIGH');
   const [presenterPersona, setPresenterPersona] = useState('');
@@ -166,12 +165,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
   const [wizardProposal, setWizardProposal] = useState<{
     niche: string;
     categories: Array<{ id: number; name: string; playlist?: string; details?: string }>;
-    sourcesByLens: {
-      lens1: Array<{ name: string; url?: string; category?: string }>;
-      lens2: Array<{ name: string; url?: string; category?: string }>;
-      lens3: Array<{ name: string; url?: string; category?: string }>;
-      lens4: Array<{ name: string; focus?: string; category?: string }>;
-    };
+    recommendedSeeds?: string[];
     competitors: Array<{ id?: string; name: string; channelIdOrUrl: string; group: 'local' | 'global' | 'aspirational'; notes?: string }>;
   } | null>(null);
 
@@ -263,7 +257,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
         if (data.categories && Array.isArray(data.categories)) {
           setCategoriesText(data.categories.map((c: any, i: number) => `${i + 1}. ${c.name}`).join('\n'));
         }
-        showStatus(`✨ Wizard ne "${data.niche || niche}" ke mutabiq 7-10 categories, 4 lenses aur competitors propose kar diye hain!`);
+        showStatus(`✨ Wizard ne "${data.niche || niche}" ke mutabiq categories, search seeds aur competitors propose kar diye hain!`);
       } else {
         showStatus('Wizard proposal generate nahi ho saki: ' + (data?.error || 'Unknown error'));
       }
@@ -288,46 +282,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
       details: c.details
     }));
 
-    // 2. Save isolated profile research settings (Zero tech bleed)
-    saveProfileResearchSettings(channelId, {
-      lens1WindowHours: 48,
-      lens2WindowDays: 90,
-      lens3WindowDays: 7,
-      lens4WindowDays: 30,
-      warnCrossChannelDuplicate: false,
-      sourcesByLens: {
-        lens1: (wizardProposal.sourcesByLens.lens1 || []).map((s, idx) => ({
-          id: `lens1-${channelId}-${idx}`,
-          name: s.name,
-          url: s.url || '',
-          enabled: true,
-          category: s.category || 'Updates'
-        })),
-        lens2: (wizardProposal.sourcesByLens.lens2 || []).map((s, idx) => ({
-          id: `lens2-${channelId}-${idx}`,
-          name: s.name,
-          url: s.url || '',
-          enabled: true,
-          category: s.category || 'Questions'
-        })),
-        lens3: (wizardProposal.sourcesByLens.lens3 || []).map((s, idx) => ({
-          id: `lens3-${channelId}-${idx}`,
-          name: s.name,
-          url: s.url || '',
-          enabled: true,
-          category: s.category || 'Competitors'
-        })),
-        lens4: (wizardProposal.sourcesByLens.lens4 || []).map((s, idx) => ({
-          id: `lens4-${channelId}-${idx}`,
-          name: s.name,
-          url: '',
-          enabled: true,
-          category: s.focus || s.category || 'Technique'
-        }))
-      }
-    });
-
-    // 3. Save isolated competitor groups
+    // 2. Save isolated competitor groups
     const competitorList: CompetitorItem[] = (wizardProposal.competitors || []).map((c, idx) => ({
       id: `comp-${channelId}-${idx + 1}`,
       channelId,
@@ -395,7 +350,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
     setChannels(updated);
     onChannelsUpdated(updated);
     dirtyManager.clearDirty('channel_manager');
-    showStatus(`✅ Naya Channel Profile "${name}" apni isolated categories, 4-lens sources aur competitors ke sath save ho gaya!`);
+    showStatus(`✅ Naya Channel Profile "${name}" apni isolated categories aur competitors ke sath save ho gaya!`);
     resetFormFields();
   };
 
@@ -466,8 +421,9 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
 
     // Load channel-specific engine configuration
     const eng = getEngineConfigForChannel(channel.id);
-    setDialectTone(eng.dialectTone || 'formal');
-    setFlowPromptFormat(eng.flowPromptFormat || 'cinematic_3d');
+    const isBeautyCh = `${channel.id} ${channel.niche}`.toLowerCase().includes('beauty');
+    setDialectTone(eng.dialectTone || (isBeautyCh ? 'beauty_friendly' : 'lahori_conversational'));
+    setFlowPromptFormat(eng.flowPromptFormat || (isBeautyCh ? 'aesthetic_soft_glam' : 'split_screen'));
     setDuplicateStrictness(eng.duplicateStrictness || 'balanced');
     setAutonomousPriority((eng.autonomousPriority as any) || 'HIGH');
     setPresenterPersona(eng.presenterPersonaPrompt || `${channel.presenter} (${channel.name})`);
@@ -1081,7 +1037,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
                         <h5 className="font-bold text-white text-xs">New Channel Setup Wizard (One-Click Isolated Configuration)</h5>
                       </div>
                       <p className="text-[11px] text-slate-400 mt-0.5">
-                        Channel name aur niche ke mutabiq 7-10 categories, 4-lens sources (Zero tech bleed), aur competitor groups propose karein.
+                        Channel name aur niche ke mutabiq 7-10 categories, topic search seeds (Zero tech bleed), aur competitor groups propose karein.
                       </p>
                     </div>
 
@@ -1123,18 +1079,17 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
                           </ul>
                         </div>
 
-                        {/* Proposed 4-Lens Sources */}
+                        {/* Proposed Topic Search Seeds */}
                         <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800">
                           <div className="font-semibold text-emerald-300 mb-1 flex items-center gap-1">
                             <Clock className="w-3 h-3 text-emerald-400" />
-                            <span>4-Lens Sources (Isolated)</span>
+                            <span>Recommended Search Seeds</span>
                           </div>
-                          <div className="space-y-1 text-slate-300 text-[10px] max-h-36 overflow-y-auto pr-1">
-                            <div><span className="text-slate-400 font-mono">L1 (48h):</span> {(wizardProposal.sourcesByLens.lens1 || []).map(s => s.name).slice(0, 2).join(', ')}</div>
-                            <div><span className="text-slate-400 font-mono">L2 (90d):</span> {(wizardProposal.sourcesByLens.lens2 || []).map(s => s.name).slice(0, 2).join(', ')}</div>
-                            <div><span className="text-slate-400 font-mono">L3 (7d):</span> {(wizardProposal.sourcesByLens.lens3 || []).map(s => s.name).slice(0, 2).join(', ')}</div>
-                            <div><span className="text-slate-400 font-mono">L4 (30d):</span> {(wizardProposal.sourcesByLens.lens4 || []).map(s => s.name).slice(0, 2).join(', ')}</div>
-                          </div>
+                          <ul className="space-y-1 text-slate-300 text-[10px] max-h-36 overflow-y-auto pr-1">
+                            {(wizardProposal.recommendedSeeds || []).map((seed, i) => (
+                              <li key={i} className="truncate">• {seed}</li>
+                            ))}
+                          </ul>
                         </div>
 
                         {/* Proposed Competitors */}
@@ -1230,6 +1185,7 @@ export const ChannelManagerModal: React.FC<ChannelManagerModalProps> = ({
                       >
                         <option value="lahori_conversational">Lahori Conversational (Pakistani Tech YouTuber)</option>
                         <option value="formal">Natural Tech Urdu (Semi-formal)</option>
+                        <option value="urgent_tech">Urgent Breaking Tech Alert (Sharp Hook)</option>
                         <option value="beauty_friendly">Beauty &amp; Grooming Sisterly Advice (Warm Roman Urdu)</option>
                         <option value="fast_paced">Fast-Paced Energetic (TikTok Viral Style)</option>
                         <option value="documentary">Deep-Dive Documentary Explainer (Authoritative)</option>

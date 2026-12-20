@@ -39,7 +39,7 @@ export const DEFAULT_ENGINE_CONFIGS: Record<string, ChannelEngineConfig> = {
     baselineTag: '@WM25-1',
     defaultSceneCount: 10,
     duplicateStrictness: 'deep',
-    dialectTone: 'workshop',
+    dialectTone: 'lahori_conversational',
     lockPersonaAcrossScenes: true,
     autoQueueSync: true,
     flowPromptFormat: 'split_screen',
@@ -52,7 +52,7 @@ export const DEFAULT_ENGINE_CONFIGS: Record<string, ChannelEngineConfig> = {
     aspectRatio: '9:16',
     searchGroundingRules: 'Prioritize latest Microsoft Windows updates, Google Gemini/OpenAI breakthrough features, and verified productivity shortcuts.',
     scriptProvider: 'auto',
-    scriptModel: 'gemini-4-hydrogen',
+    scriptModel: 'gemini-3.5-flash-lite',
     autoFailover: true
   },
   beautyhub: {
@@ -73,6 +73,47 @@ export const DEFAULT_ENGINE_CONFIGS: Record<string, ChannelEngineConfig> = {
     aspectRatio: '9:16',
     searchGroundingRules: 'Focus on trending skincare ingredients (Hyaluronic, Niacinamide), bridal season looks, heatless hair hacks, and natural home remedies.'
   }
+};
+
+export interface PresetOption {
+  value: string;
+  label: string;
+  wpmHint?: string;
+}
+
+export const DIALECT_PRESETS: PresetOption[] = [
+  { value: 'lahori_conversational', label: 'Lahori Conversational (Pakistani Tech YouTuber)', wpmHint: '22-25 words / 10s' },
+  { value: 'formal', label: 'Natural Tech Urdu (Semi-formal)', wpmHint: '20-23 words / 10s' },
+  { value: 'urgent_tech', label: 'Urgent Breaking Tech Alert (Sharp Hook)', wpmHint: '23-26 words / 10s' },
+  { value: 'fast_paced', label: 'Fast-Paced Energetic (Shorts Viral Style)', wpmHint: '24-27 words / 10s' },
+  { value: 'documentary', label: 'Deep-Dive Documentary Explainer', wpmHint: '20-23 words / 10s' },
+  { value: 'brotherly', label: 'Casual Senior Brotherly / Bhai Advice', wpmHint: '21-24 words / 10s' },
+  { value: 'workshop', label: 'Step-by-Step Hands-On Workshop (Ustad pace)', wpmHint: '20-24 words / 10s' },
+  { value: 'beauty_friendly', label: 'Beauty & Grooming Sisterly Advice', wpmHint: '21-24 words / 10s' },
+  { value: 'lifestyle_advisor', label: 'Lifestyle & Wellness Advisor', wpmHint: '20-23 words / 10s' },
+];
+
+export const FLOW_STYLE_PRESETS: PresetOption[] = [
+  { value: 'split_screen', label: 'Live Split-Screen Hands-On Demo & Facecam' },
+  { value: 'cinematic_3d', label: 'Cinematic 3D Hologram + Anchor Split' },
+  { value: 'aesthetic_soft_glam', label: 'Aesthetic Soft Glam Studio & Macro Product' },
+  { value: 'motion_graphics', label: 'Minimalist Motion Graphics & Screencast' },
+  { value: 'kinetic', label: 'Kinetic Typography & Fast Zoom Cutaways' },
+  { value: 'standard', label: 'Standard YouTube Studio Desk' },
+  { value: 'minimal', label: 'Minimal Direct Prompt' },
+];
+
+export const CATEGORY_CADENCE_MATRIX: Record<number, { ratio: '9:16' | '16:9'; cadence: string; searchFocus: string }> = {
+  1: { ratio: '9:16', cadence: 'Breaking / Same-day Short', searchFocus: 'New AI releases & free updates' },
+  2: { ratio: '9:16', cadence: 'Daily Practical Short', searchFocus: 'n8n & AI automation workflows' },
+  3: { ratio: '9:16', cadence: 'Daily Value Short', searchFocus: 'Copy-paste prompts & shortcuts' },
+  4: { ratio: '9:16', cadence: 'Daily Fix Short', searchFocus: 'Windows 11 / PC hacks & CMD fixes' },
+  5: { ratio: '9:16', cadence: 'Launch Review Short', searchFocus: 'New gadgets & open-source tools' },
+  6: { ratio: '9:16', cadence: 'Weekly Vision Short', searchFocus: 'Future tech & scientific breakthroughs' },
+  7: { ratio: '9:16', cadence: '16-App Rotating Series', searchFocus: '1 app secret per cycle (incl. Google)' },
+  8: { ratio: '9:16', cadence: 'Ideas-Only Roadmap Short', searchFocus: 'Freelancing & digital skill demand' },
+  9: { ratio: '16:9', cadence: 'Weekly Chapter Masterclass', searchFocus: 'YouTube automation & retention systems' },
+  10: { ratio: '9:16', cadence: 'On-Demand Custom Seed', searchFocus: 'Strict user keyword focus only' },
 };
 
 export const DEFAULT_CHANNELS: Record<string, ExtendedChannelProfile> = {
@@ -345,7 +386,7 @@ export function getDefaultEngineConfig(
     aspectRatio: ratio,
     searchGroundingRules: `Prioritize latest trends, viral hooks, and verified practices in ${niche}.`,
     scriptProvider: 'auto',
-    scriptModel: 'gemini-4-hydrogen',
+    scriptModel: 'gemini-3.5-flash-lite',
     autoFailover: true
   };
 }

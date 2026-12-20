@@ -1,0 +1,107 @@
+{
+  "lastUpdated": "2026-12-20T15:40:29.453Z",
+  "plugins": [
+    {
+      "id": "yt-data-api-connector",
+      "name": "YouTube Data API v3 & OAuth Connector",
+      "category": "Data & API",
+      "description": "Connects the agent to Google OAuth / YouTube Data API v3 for real channel sync, scheduling, and verified upload pipelines.",
+      "enabled": true,
+      "requiresEnv": [
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
+      ],
+      "status": "active",
+      "config": {
+        "scopes": [
+          "youtube.upload",
+          "youtube.readonly"
+        ],
+        "timezone": "Asia/Karachi",
+        "allowedHoursPKT": [
+          17,
+          18,
+          19,
+          20
+        ]
+      }
+    },
+    {
+      "id": "yt-rss-competitor-watcher",
+      "name": "Live YouTube Competitor RSS Watcher",
+      "category": "Research",
+      "description": "Polls real public YouTube RSS feeds (no API key required) to spot fresh competitor uploads and content gaps automatically.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "maxPerChannel": 5,
+        "pollTimeoutMs": 3500
+      }
+    },
+    {
+      "id": "yt-seo-title-description-pack",
+      "name": "YouTube SEO Title, Tags & Chapters Auditor",
+      "category": "SEO & Packaging",
+      "description": "Validates title length (<=65 chars), keyword density, hashtag count (3 crisp hashtags), description structure, and chapter timestamps.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "maxTitleChars": 65,
+        "targetHashtags": 3,
+        "minDescriptionWords": 25
+      },
+      "lastRunAt": "2026-12-20T15:40:29.453Z",
+      "lastSummary": "Last audit score: 100/100 (PASS)"
+    },
+    {
+      "id": "yt-thumbnail-hook-checker",
+      "name": "Thumbnail CTR & 2-Second Hook Scorer",
+      "category": "SEO & Packaging",
+      "description": "Checks thumbnail text brevity (<=14 chars per line), rejects greeting intros, and scores curiosity-gap opening hooks.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "maxThumbnailLineChars": 14,
+        "banGreetings": true
+      }
+    },
+    {
+      "id": "yt-shorts-loop-retention-auditor",
+      "name": "Shorts Loop, Cadence & Retention Auditor",
+      "category": "Retention QA",
+      "description": "Verifies 22-25 word 10s scene pacing, mid-story twist around Scene 5, A/B dilemma CTA, and seamless replay loop cues.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "targetWordsMin": 18,
+        "targetWordsMax": 28,
+        "requireAbDilemmaCta": true
+      }
+    },
+    {
+      "id": "yt-publish-approval-gate",
+      "name": "Safe Publish Queue & Human Approval Gate",
+      "category": "Publishing",
+      "description": "Routes finished packages into /api/youtube-agent/jobs and /api/youtube-publishing/queue with explicit approval before any public upload.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "dryRunDefault": true,
+        "approvalRequired": true,
+        "targetSlotPKT": "18:00"
+      }
+    },
+    {
+      "id": "yt-16-app-secrets-rotator",
+      "name": "16-App Secrets Rotation Controller",
+      "category": "Research",
+      "description": "Cycles Category 7 secrets systematically across all 16 daily-used apps (including Google) so the agent never repeats the same app back-to-back.",
+      "enabled": true,
+      "status": "active",
+      "config": {
+        "totalApps": 16,
+        "includeGoogle": true
+      }
+    }
+  ]
+}

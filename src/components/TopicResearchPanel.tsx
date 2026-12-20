@@ -1,8 +1,7 @@
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
- * IT Cafeteria — Integrated Topic Research & Topic Bank Panel
- * Replaces the two legacy cards ("Prioritized Focus Links" and "48h Ground Search").
+ * IT Cafeteria — Integrated Rotating Topic Research & Topic Bank Panel
  */
 
 import React, { useState, useEffect } from 'react';
@@ -31,14 +30,12 @@ import {
 import {
   loadProfileTopicBank,
   saveProfileTopicBank,
-  loadProfileResearchSettings,
-  saveProfileResearchSettings,
+  loadProfileLibrary,
+  loadRejectedTopics,
   getAlreadyCoveredPointsList,
   checkSmarterDuplicate,
   TOPIC_BANK_UPDATED_EVENT,
   type TopicCard,
-  type ProfileResearchSettings,
-  type DuplicateCheckResult
 } from '../lib/profileStore';
 import { TopicBankModal } from './TopicBankModal';
 import {
@@ -63,18 +60,40 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
   onProduceTopic
 }) => {
   const [bankTopics, setBankTopics] = useState<TopicCard[]>(() => loadProfileTopicBank(channelId));
-  const [researchSettings, setResearchSettings] = useState<ProfileResearchSettings>(() => loadProfileResearchSettings(channelId));
   const [isSearching, setIsSearching] = useState(false);
   const [searchResults, setSearchResults] = useState<TopicCard[]>([]);
   const [showTopicBankModal, setShowTopicBankModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [selectedLensTab, setSelectedLensTab] = useState<'all' | '1' | '2' | '3' | '4'>('all');
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedPatternId, setSelectedPatternId] = useState<string>('auto');
+  const [customSeedQuery, setCustomSeedQuery] = useState<string>('');
+  const [researchMeta, setResearchMeta] = useState<{
+    allPatterns: Array<{ id: string; order: number; name: string; urduLabel: string }>;
+    nextPattern?: { id: string; order: number; name: string };
+    lastPatternUsed?: { id: string; order: number; name: string; growthGoal?: string };
+    seenTitlesCount: number;
+    liveSignalsCount?: number;
+    sourcesConsulted?: number;
+  }>({ allPatterns: [], seenTitlesCount: 0 });
+
+  const fetchResearchState = async () => {
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(channelId)}/topic-research/state`);
+      if (res.ok) {
+        const data = await res.json();
+        setResearchMeta((prev) => ({
+          ...prev,
+          allPatterns: Array.isArray(data.allPatterns) ? data.allPatterns : prev.allPatterns,
+          nextPattern: data.nextPattern || prev.nextPattern,
+          seenTitlesCount: Number(data.seenTitlesCount) || 0,
+        }));
+      }
+    } catch {}
+  };
 
   useEffect(() => {
     setBankTopics(loadProfileTopicBank(channelId));
-    setResearchSettings(loadProfileResearchSettings(channelId));
     setSearchResults([]);
+    void fetchResearchState();
   }, [channelId]);
 
   useEffect(() => {
@@ -87,39 +106,57 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
 
   const showToast = (msg: string) => {
     setNotice(msg);
-    setTimeout(() => setNotice(null), 3500);
+    setTimeout(() => setNotice(null), 4000);
   };
 
-  // Run the 4-Lens Topic Research
-  const handleRunTopicResearch = async () => {
+  const buildComprehensiveExclusions = () => {
+    const covered = getAlreadyCoveredPointsList(channelId, categoryId);
+    const libTitles = loadProfileLibrary(channelId).map((s) => s.title);
+    const bankTitles = loadProfileTopicBank(channelId).map((b) => b.title);
+    const rejectedTitles = loadRejectedTopics(channelId).map((r) => r.title);
+    return Array.from(new Set([...covered, ...libTitles, ...bankTitles, ...rejectedTitles].filter(Boolean)));
+  };
+
+  // Run 10-Pattern Rotating Topic Research OR Outlier Scan
+  const handleRunTopicResearch = async (mode: 'standard' | 'outlier_scan' = 'standard') => {
     setIsSearching(true);
     setNotice(null);
 
     try {
-      // 1. Gather already covered points to exclude from prompt
-      const excludedPoints = getAlreadyCoveredPointsList(channelId, categoryId);
+      const excludedPoints = buildComprehensiveExclusions();
+      const endpoint =
+        mode === 'outlier_scan'
+          ? '/api/topic-research/outlier-scan'
+          : `/api/profile/${encodeURIComponent(channelId)}/topic-research`;
 
-      const res = await fetch(`/api/profile/${encodeURIComponent(channelId)}/topic-research`, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          channelId,
           categoryId,
           aspectRatio,
           excludedCoveredPoints: excludedPoints,
           channelName,
-          profileNiche: channelId === 'beautyhub' ? 'Beauty & Skincare' : 'Tech'
+          profileNiche:
+            channelId === 'beautyhub'
+              ? 'Beauty & Skincare'
+              : channelId === 'digitalchefelite'
+              ? 'Cooking & Culinary'
+              : 'Tech',
+          patternId: mode === 'outlier_scan' ? 'youtube-outlier-breakout' : selectedPatternId,
+          searchQuery: customSeedQuery.trim(),
         })
       });
 
       const data = await res.json();
-      let rawTopics: any[] = data.topics || [];
+      const rawTopics: any[] = data.topics || [];
 
-      // Filter and enrich topics: only topics that pass concrete topic check and carry blueprint essentials are accepted
       const enrichedTopics: TopicCard[] = [];
       rawTopics.forEach((t, idx) => {
         const topicTitle = String(t.title || '').trim();
         const concrete = isConcreteTopic(topicTitle);
-        if (!concrete.valid) return; // REJECT before reaching Topic Bank
+        if (!concrete.valid) return;
 
         const dupCheck = checkSmarterDuplicate({
           title: topicTitle,
@@ -143,11 +180,11 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
           hook: t.hook || 'Roman Urdu spoken hook',
           categoryId: t.categoryId || categoryId,
           aspectRatio: t.aspectRatio || aspectRatio,
-          lens: t.lens || 'Lens 1: New Updates',
+          researchPattern: t.researchPattern || data.patternUsed?.name || 'Rotating Pattern',
           whyNow: t.whyNow || 'High trending demand in category',
           angle: t.angle || 'Practical hands-on walkthrough',
           keyPoints: Array.isArray(t.keyPoints) && t.keyPoints.length > 0 ? t.keyPoints : [topicTitle],
-          sources: Array.isArray(t.sources) && t.sources.length > 0 ? t.sources : [{ name: 'Official Docs', url: blueprint.sourceLinks[0] || 'https://techcrunch.com', date: '48h' }],
+          sources: Array.isArray(t.sources) && t.sources.length > 0 ? t.sources : [{ name: 'Verified Source', url: blueprint.sourceLinks[0] || 'https://news.ycombinator.com', date: 'Live' }],
           verificationStatus: t.verificationStatus || 'verified',
           duplicateVerdict: dupCheck.verdict,
           matchedStoryTitle: dupCheck.matchedStoryTitle,
@@ -155,8 +192,8 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
           competitorCoverage: t.competitorCoverage || 'none',
           gapLine: t.gapLine || 'Original angle filling creator gap',
           score: t.score || (dupCheck.verdict === 'exact' ? 45 : 92),
-          scoreReason: dupCheck.reason,
-          expiresAt: t.expiresAt || (t.lens?.includes('1') ? '5 days' : 'evergreen'),
+          scoreReason: t.scoreReason || dupCheck.reason,
+          expiresAt: t.expiresAt || 'evergreen',
           status: 'saved',
           createdAt: new Date().toISOString(),
           practicalBlueprint: blueprint
@@ -166,8 +203,15 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
       });
 
       setSearchResults(enrichedTopics);
+      setResearchMeta((prev) => ({
+        ...prev,
+        lastPatternUsed: data.patternUsed || prev.lastPatternUsed,
+        nextPattern: data.nextPattern || prev.nextPattern,
+        liveSignalsCount: data.liveSignalsCount ?? prev.liveSignalsCount,
+        sourcesConsulted: data.sourcesConsulted ?? prev.sourcesConsulted,
+      }));
+      void fetchResearchState();
 
-      // 3. Auto-save all candidate topics to Topic Bank (status: "saved")
       const currentBank = loadProfileTopicBank(channelId);
       const existingTitles = new Set(currentBank.map(b => b.title.toLowerCase().trim()));
       const newItems = enrichedTopics.filter(item => !existingTitles.has(item.title.toLowerCase().trim()));
@@ -175,13 +219,26 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
       saveProfileTopicBank(channelId, updatedBank);
       setBankTopics(updatedBank);
 
-      showToast(`Mubarak! 4 Lenses se ${enrichedTopics.length} naye topics Topic Bank mein auto-save ho gaye!`);
+      const patternLabel = data.patternUsed?.name || 'Rotated Pattern';
+      showToast(`${patternLabel}: ${enrichedTopics.length} bilkul naye topics (${data.liveSignalsCount || 0} live signals se) Topic Bank mein save ho gaye!`);
     } catch (err: any) {
       console.error('Topic research run error:', err);
       showToast('Search error — please retry.');
     } finally {
       setIsSearching(false);
     }
+  };
+
+  const handleResetSeenMemory = async () => {
+    try {
+      const res = await fetch(`/api/profile/${encodeURIComponent(channelId)}/topic-research/reset-memory`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        void fetchResearchState();
+        showToast('Seen topic memory clear ho gayi; naya rotation cycle ready hai.');
+      }
+    } catch {}
   };
 
   const handleProduceCard = (card: TopicCard) => {
@@ -211,27 +268,18 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
               Topic Research &amp; Topic Bank ({channelName})
             </h4>
             <span className="px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-500/40 text-cyan-300 font-mono text-[10px] font-bold">
-              4 Lenses Active
+              10 Rotating Patterns
             </span>
             <span className="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono text-[10px] font-bold">
               {bankTopics.length} in Bank ({savedCount} Ready)
             </span>
           </div>
           <p className="text-[11px] text-slate-300 mt-1">
-            4 Lenses research across Official Updates (48h), User Questions (90d), Competitor Gaps (7d), and Category Functionality.
+            Live discovery via YouTube Autocomplete, Hacker News, GitHub, Reddit &amp; Competitor RSS with anti-repetition guard.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => setShowSettingsModal(true)}
-            className="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-            title="Configure lens windows and niche sources"
-          >
-            <Sliders className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Lens Sources</span>
-          </button>
+        <div className="flex items-center gap-2 w-full sm:w-auto flex-wrap">
 
           <button
             type="button"
@@ -244,24 +292,94 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
 
           <button
             type="button"
-            onClick={handleRunTopicResearch}
+            onClick={() => handleRunTopicResearch('outlier_scan')}
+            disabled={isSearching}
+            className="px-3 py-1.5 rounded-xl bg-amber-950/70 hover:bg-amber-900/80 text-amber-200 border border-amber-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            title="YouTube Outlier & Competitor Breakout Finder"
+          >
+            <Flame className="w-3.5 h-3.5 text-amber-400" />
+            <span>Outlier Scan</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleRunTopicResearch('standard')}
             disabled={isSearching}
             className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-lg shadow-cyan-500/20 disabled:opacity-50"
           >
             {isSearching ? (
               <>
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                <span>Scanning 4 Lenses...</span>
+                <span>Scanning Pattern...</span>
               </>
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>⚡ Research 5-7 Topics</span>
+                <span>⚡ Research 5-6 New Topics</span>
               </>
             )}
           </button>
         </div>
       </div>
+
+      {/* 10-Pattern Rotation Controls + Keyword Seed + Anti-Repetition Bar */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
+        <div className="md:col-span-5 flex items-center gap-2">
+          <Layers className="w-4 h-4 text-cyan-400 shrink-0" />
+          <select
+            value={selectedPatternId}
+            onChange={(e) => setSelectedPatternId(e.target.value)}
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-white focus:outline-none focus:border-cyan-400"
+            aria-label="Research Pattern"
+          >
+            <option value="auto">
+              Auto-Rotate 10 Patterns {researchMeta.nextPattern ? `(Next: #${researchMeta.nextPattern.order} ${researchMeta.nextPattern.name})` : ''}
+            </option>
+            {researchMeta.allPatterns.map((p) => (
+              <option key={p.id} value={p.id}>
+                #{p.order} — {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-4 relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
+          <input
+            type="text"
+            value={customSeedQuery}
+            onChange={(e) => setCustomSeedQuery(e.target.value)}
+            placeholder="Optional seed keyword (e.g. Excel, OBS, CapCut)..."
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-8 pr-2.5 py-1.5 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+
+        <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-2 text-[10px] font-mono text-slate-300">
+          <span className="truncate">
+            Guarded: <strong className="text-emerald-400">{researchMeta.seenTitlesCount}</strong> seen
+            {typeof researchMeta.liveSignalsCount === 'number' ? ` · ${researchMeta.liveSignalsCount} live` : ''}
+          </span>
+          <button
+            type="button"
+            onClick={handleResetSeenMemory}
+            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[10px] cursor-pointer shrink-0"
+            title="Clear seen topic memory if you want to allow older topics again"
+          >
+            Reset Guard
+          </button>
+        </div>
+      </div>
+
+      {researchMeta.lastPatternUsed && (
+        <div className="px-3 py-2 rounded-xl bg-slate-900/90 border border-cyan-500/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span className="text-cyan-300 font-semibold">
+            Active Pattern #{researchMeta.lastPatternUsed.order}: {researchMeta.lastPatternUsed.name}
+          </span>
+          <span className="text-slate-400">
+            {researchMeta.lastPatternUsed.growthGoal || 'Rotating YouTube search & live breakout feeds automatically.'}
+          </span>
+        </div>
+      )}
 
       {notice && (
         <div className="p-2.5 bg-cyan-950/80 border border-cyan-500/50 rounded-xl text-cyan-200 text-xs flex items-center justify-between animate-in fade-in">
@@ -269,49 +387,6 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
           <button onClick={() => setNotice(null)} className="text-cyan-400 hover:text-white font-bold">×</button>
         </div>
       )}
-
-      {/* 4 Lenses Quick Overview Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-        <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-cyan-300">
-            <span>Lens 1: New Updates</span>
-            <span className="font-mono text-[10px] text-slate-400">{researchSettings.lens1WindowHours}h</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-tight">
-            Official blogs, launch notes, breaking product updates.
-          </p>
-        </div>
-
-        <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-indigo-300">
-            <span>Lens 2: Questions</span>
-            <span className="font-mono text-[10px] text-slate-400">{researchSettings.lens2WindowDays}d</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-tight">
-            Reddit, Quora, forum pain points asked repeatedly.
-          </p>
-        </div>
-
-        <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-amber-300">
-            <span>Lens 3: Competitor Gap</span>
-            <span className="font-mono text-[10px] text-slate-400">{researchSettings.lens3WindowDays}d</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-tight">
-            Competitor RSS uploads &amp; technical gaps we fill.
-          </p>
-        </div>
-
-        <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-bold text-emerald-300">
-            <span>Lens 4: Category Secrets</span>
-            <span className="font-mono text-[10px] text-slate-400">{researchSettings.lens4WindowDays}d</span>
-          </div>
-          <p className="text-[10px] text-slate-400 leading-tight">
-            16-App rotation (Chrome, Maps, Gmail, etc.) &amp; automation.
-          </p>
-        </div>
-      </div>
 
       {/* Search Results Display Area */}
       {searchResults.length > 0 && (
@@ -338,7 +413,7 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
                       Score: {card.score}
                     </span>
                     <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[9px]">
-                      {card.lens.split(':')[0]}
+                      {card.researchPattern || `Cat ${card.categoryId}`}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
                       card.duplicateVerdict === 'exact'
@@ -406,123 +481,6 @@ export const TopicResearchPanel: React.FC<TopicResearchPanelProps> = ({
         />
       )}
 
-      {/* Lenses & Sources Configuration Modal */}
-      {showSettingsModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overscroll-contain">
-          <div className="bg-slate-950 border border-slate-800 w-full max-w-2xl max-h-[80vh] rounded-3xl p-5 space-y-4 shadow-2xl flex flex-col custom-modal-scroll" data-studio-scroll="true">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <h4 className="text-base font-bold text-white flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-cyan-400" />
-                  Research Lenses &amp; Niche Sources ({channelName})
-                </h4>
-                <p className="text-xs text-slate-400">
-                  Each profile keeps its own isolated sources and research windows.
-                </p>
-              </div>
-              <button onClick={() => setShowSettingsModal(false)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs overflow-y-auto flex-1 pr-1">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Lens 1 Window:</label>
-                  <input
-                    type="number"
-                    value={researchSettings.lens1WindowHours}
-                    onChange={(e) => setResearchSettings({ ...researchSettings, lens1WindowHours: Number(e.target.value) })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white"
-                  />
-                  <span className="text-[10px] text-slate-500">Hours (Default: 48h)</span>
-                </div>
-
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Lens 2 Window:</label>
-                  <input
-                    type="number"
-                    value={researchSettings.lens2WindowDays}
-                    onChange={(e) => setResearchSettings({ ...researchSettings, lens2WindowDays: Number(e.target.value) })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white"
-                  />
-                  <span className="text-[10px] text-slate-500">Days (Default: 90d)</span>
-                </div>
-
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Lens 3 Window:</label>
-                  <input
-                    type="number"
-                    value={researchSettings.lens3WindowDays}
-                    onChange={(e) => setResearchSettings({ ...researchSettings, lens3WindowDays: Number(e.target.value) })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white"
-                  />
-                  <span className="text-[10px] text-slate-500">Days (Default: 7d)</span>
-                </div>
-
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Lens 4 Window:</label>
-                  <input
-                    type="number"
-                    value={researchSettings.lens4WindowDays}
-                    onChange={(e) => setResearchSettings({ ...researchSettings, lens4WindowDays: Number(e.target.value) })}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-white"
-                  />
-                  <span className="text-[10px] text-slate-500">Days (Default: 30d)</span>
-                </div>
-              </div>
-
-              {/* Niche Sources List */}
-              <div className="space-y-2 pt-2 border-t border-slate-800">
-                <span className="font-bold text-white block">Active Sources for this Niche:</span>
-                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                  {researchSettings.sourcesByLens.lens1.map((s, idx) => (
-                    <div key={idx} className="p-2 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-between text-[11px]">
-                      <div>
-                        <strong className="text-cyan-300">{s.name}</strong>
-                        <span className="text-slate-500 ml-2">({s.category || 'Lens 1'})</span>
-                      </div>
-                      <span className="text-slate-400 font-mono text-[10px]">{s.url}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 flex items-center justify-between">
-                <div>
-                  <span className="font-semibold text-white block">Warn if another channel already covered this</span>
-                  <span className="text-[10px] text-slate-400">OFF by default. If enabled, warns if another profile covered similar topic.</span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={researchSettings.warnCrossChannelDuplicate}
-                  onChange={(e) => setResearchSettings({ ...researchSettings, warnCrossChannelDuplicate: e.target.checked })}
-                  className="w-4 h-4 rounded text-cyan-500 focus:ring-0 cursor-pointer"
-                />
-              </div>
-            </div>
-
-            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-              <button
-                onClick={() => setShowSettingsModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  saveProfileResearchSettings(channelId, researchSettings);
-                  setShowSettingsModal(false);
-                  showToast('Research settings permanently save ho gaye!');
-                }}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-lg shadow-cyan-500/20 cursor-pointer"
-              >
-                Save Settings
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -15,7 +15,16 @@ import {
 } from './src/lib/practicalBlueprint';
 import { INTEGRATION_PUBLIC_PATHS, registerIntegrationRoutes } from './integrations';
 import { registerMultiUserRoutes } from './server_multiuser';
-import { registerTopicResearchRoutes } from './server_topic_research';
+import {
+  registerTopicResearchRoutes,
+  gatherLiveTopicSignals,
+  getTopicResearchMemorySnapshot,
+  pickFreshTrendingKeywords,
+  pickNextResearchBatch,
+  recordResearchedTopics,
+  isTopicSimilarToList,
+  RESEARCH_PATTERNS_10,
+} from './server_topic_research';
 import {
   registerAgentManagementRoutes,
   getAgentRegistrySnapshot,
@@ -30,6 +39,10 @@ import {
 } from './server_github_sync';
 import { registerWcgRoutes } from './server_wcg';
 import { registerUgcRoutes } from './server_ugc';
+import { registerYouTubeAgentRoutes } from './server_youtube_agent';
+import { registerYouTubePublishingRoutes } from './youtube-publishing';
+import { registerYouTubePluginsRoutes, buildUnifiedLiveStudioContext } from './server_youtube_plugins';
+import { getBeatsForCategory, resolveEffectiveCategory } from './src/lib/categoryStoryModules';
 import {
   getScriptProvidersStatus,
   generateScriptJsonWithProviders,
@@ -259,15 +272,17 @@ app.get('/api/ai/key-status', async (_req, res) => {
 // 1. AI Chatbot API (gemini-3.1-flash-lite, gemini-3.8-flash, gemini-flash-latest)
 // 1. AI Chatbot API & Companion Long-Term Memory Engine
 const CHAT_MODELS = [
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-helium',
   'gemini-3.8-flash',
-  'gemini-flash-latest',
   'gemini-4-argon',
 ];
 const CHAT_FALLBACK_ORDER = [
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-helium',
   'gemini-3.8-flash',
-  'gemini-flash-latest',
 ];
 
 const COMPANION_MEMORY_FILE = path.resolve(__dirname, 'data', 'agent', 'companion-memory.json');
@@ -347,6 +362,12 @@ function getCompanionSystemInstruction(override?: string): string {
     .map((p: any) => `• [${(p.priority || 'normal').toUpperCase()}] ${p.title}: ${p.actionableRecommendation}`)
     .join('\n');
 
+  let liveContextLine = '';
+  try {
+    const ctx = buildUnifiedLiveStudioContext('itcafeteria');
+    liveContextLine = `\nLIVE STUDIO STATE (REAL-TIME):\n- Research Pattern: ${ctx.topicResearch.nextPattern?.name || 'Auto'} (${ctx.topicResearch.totalRuns} runs, ${ctx.topicResearch.seenTitlesCount} seen titles blocked)\n- Cat 7 Next Rotating App (16-App Cycle): ${ctx.secrets16Rotation.nextApp} (#${ctx.secrets16Rotation.cursor + 1}/16)\n- Script Pattern Rotation: ${ctx.scriptRotation?.totalGenerated || 0} scripts generated (Last: ${ctx.scriptRotation?.lastPatternName || 'None'})\n- YouTube Plugins: ${ctx.youtubePlugins.activeCount}/${ctx.youtubePlugins.total} active (${ctx.youtubePlugins.needsEnvCount} awaiting OAuth env)\n- YouTube Automation Queue Jobs: ${ctx.youtubeJobsCount}`;
+  } catch {}
+
   return `You are Waqar Majeed's dedicated AI Adaptive Companion & Senior Co-Pilot for IT Cafeteria Studio (@waqarmajeedinfo).
 CRITICAL COMMUNICATION DIRECTIVE:
 Aap ne Waqar Majeed se hamesha sirf aur sirf ROMAN URDU me baat karni hai, jab tak ke wo khud English me code ya documentation na maangein.
@@ -363,8 +384,8 @@ ${memories}
 STRICT SCROLLING FORMULA ENFORCEMENT:
 - Har popup, modal, menu, submenu aur scrollable container par formula apply hai: "max-height: 80vh; overflow-y: auto; overscroll-behavior: contain;".
 - UI elements mein ZERO Urdu/Arabic script font - clean English / Roman Urdu labels only.
-- 48 hours ground-level search across at least 10 high-authority tech sources.
-- Quick switch is for Super Admin only; standard users get strict privilege checkboxes.
+- Live category-aware rotating topic research with anti-repetition memory & 16-app Secrets cycle.
+- Quick switch is for Super Admin only; standard users get strict privilege checkboxes.${liveContextLine}
 ${override ? `\nADDITIONAL CONTEXT:\n${override}` : ''}`;
 }
 
@@ -380,7 +401,7 @@ function generateIntelligentChatFallback(userQuery: string): string {
   }
 
   if (q.includes('memory') || q.includes('train') || q.includes('learn') || q.includes('yaad') || q.includes('history') || q.includes('adaptive')) {
-    return 'Waqar Bhai! Adaptive Companion Memory active hai. Aapki interaction history, preferences, 80vh scrolling law, aur 48h search rules sab permanently save hain. Yeh real-time mein aapki habits seekh kar proactive guidance aur live co-pilot recommendations deta hai!';
+    return 'Waqar Bhai! Adaptive Companion Memory active hai. Aapki interaction history, preferences, 80vh scrolling law, aur live rotating topic research rules sab permanently save hain. Yeh real-time mein aapki habits seekh kar proactive guidance aur live co-pilot recommendations deta hai!';
   }
 
   if (q.includes('short') || q.includes('video') || q.includes('script') || q.includes('autopilot')) {
@@ -484,9 +505,18 @@ app.get('/api/agent/companion-memory/proactive-guidance', (_req, res) => {
 
 app.post('/api/agent/copilot/live-session', async (req, res) => {
   try {
-    const { action = 'insight', currentTopic = 'AI Tools & Automation', elapsedTime = 0, username = 'waqarmajeedinfo', userPrompt = '' } = req.body || {};
+    const {
+      action = 'insight',
+      currentTopic = 'AI Tools & Automation',
+      elapsedTime = 0,
+      username = 'waqarmajeedinfo',
+      userPrompt = '',
+      channelId = 'itcafeteria',
+      categoryName = '',
+    } = req.body || {};
     const current = getCompanionMemory();
     const ai = getAiClient();
+    const liveCtx = buildUnifiedLiveStudioContext(String(channelId || 'itcafeteria'));
 
     if (action === 'start') {
       const startLog = {
@@ -494,12 +524,12 @@ app.post('/api/agent/copilot/live-session', async (req, res) => {
         timestamp: new Date().toISOString(),
         type: 'live_session',
         summary: `Started Live Co-Pilot on: ${currentTopic}`,
-        learnedTakeaway: `Waqar Bhai initiated live broadcasting/recording for topic '${currentTopic}'. Continuous voice dialogue and pacing assistance activated.`,
+        learnedTakeaway: `Waqar Bhai initiated live broadcasting/recording for topic '${currentTopic}' (${liveCtx.secrets16Rotation.nextApp} queued in 16-app cycle). Continuous voice dialogue and pacing assistance activated.`,
         category: 'Live Broadcasting'
       };
       current.interactionHistory = [startLog, ...(current.interactionHistory || [])].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: 'active', message: 'Live Co-Pilot active!', log: startLog });
+      return res.json({ ok: true, status: 'active', message: 'Live Co-Pilot active!', log: startLog, liveContext: liveCtx });
     }
 
     if (action === 'stop') {
@@ -513,14 +543,15 @@ app.post('/api/agent/copilot/live-session', async (req, res) => {
       };
       current.interactionHistory = [stopLog, ...(current.interactionHistory || [])].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: 'stopped', message: 'Live session recorded to persistent memory.', log: stopLog });
+      return res.json({ ok: true, status: 'stopped', message: 'Live session recorded to persistent memory.', log: stopLog, liveContext: liveCtx });
     }
 
-    // Dynamic continuous dialogue: if host spoke a prompt or asked a question
-    let liveAdvice = `Waqar Bhai! Agla point ye rakhein: "${currentTopic}" me sab se bara common masla user ko kya aata hai? Is par 30 seconds bol kar audience ko comment karne ka bolein!`;
+    // Dynamic continuous dialogue synced with live studio context
+    let liveAdvice = `Waqar Bhai! "${currentTopic}" par agla punchy point ye hai: pehle result dikhaein, phir step batayein! Agli research cycle "${liveCtx.topicResearch.nextPattern?.name || 'Auto'}" par ready hai aur 16-app Secrets mein agli turn "${liveCtx.secrets16Rotation.nextApp}" ki hai.`;
+    const ctxSummary = `Live Studio Context -> Channel: ${liveCtx.channelId}, Category: ${categoryName || 'Active'}, Next Research Pattern: ${liveCtx.topicResearch.nextPattern?.name || 'Auto'}, Next Cat 7 App: ${liveCtx.secrets16Rotation.nextApp}, Active YT Plugins: ${liveCtx.youtubePlugins.activeCount}/${liveCtx.youtubePlugins.total}, YT Jobs: ${liveCtx.youtubeJobsCount}.`;
     const promptText = userPrompt?.trim()
-      ? `Host (Waqar Majeed) asked live: "${userPrompt.trim()}". As Chief Competitor Intelligence and Content Strategist Agent for IT Cafeteria, provide an immediate, authoritative, and actionable response in Roman Urdu (under 60 words).`
-      : `Current Live Topic: "${currentTopic}". Elapsed Time: ${elapsedTime}s. Give 1 punchy, high-engagement talking point or hook in Roman Urdu (under 35 words) for Waqar Majeed to say right now to keep audience hooked.`;
+      ? `${ctxSummary}\nHost (Waqar Majeed) asked live: "${userPrompt.trim()}". Give an immediate, clear, practical answer in plain Roman Urdu (under 65 words) referencing the live studio state if relevant.`
+      : `${ctxSummary}\nCurrent Live Topic: "${currentTopic}". Elapsed Time: ${elapsedTime}s. Give 1 crisp, high-engagement talking point or hook in Roman Urdu (under 38 words) for Waqar Majeed to say right now.`;
 
     if (ai) {
       try {
@@ -547,14 +578,14 @@ app.post('/api/agent/copilot/live-session', async (req, res) => {
         timestamp: new Date().toISOString(),
         type: 'live_voice_dialogue',
         summary: `Host: "${userPrompt.trim()}" -> Co-Pilot Response provided`,
-        learnedTakeaway: `Host queried during live broadcast. Maintained continuous interactive dialogue in Roman Urdu.`,
+        learnedTakeaway: `Host queried during live broadcast. Maintained continuous interactive dialogue in Roman Urdu with live studio state.`,
         category: 'Continuous Live Dialogue'
       };
       current.interactionHistory = [chatLog, ...(current.interactionHistory || [])].slice(0, 50);
       saveCompanionMemory(current, username);
     }
 
-    res.json({ ok: true, advice: liveAdvice, timestamp: new Date().toISOString() });
+    res.json({ ok: true, advice: liveAdvice, liveContext: liveCtx, timestamp: new Date().toISOString() });
   } catch (err: any) {
     console.error('Live session endpoint error:', err);
     res.status(500).json({ error: err?.message || 'Live session failed' });
@@ -989,7 +1020,7 @@ app.post('/api/autopilot/execute-action', async (req, res) => {
 });
 
 
-// 2. Google Search Grounding API (gemini-3.8-flash with googleSearch tool)
+// 2. Google Search Grounding API (gemini-4-hydrogen & gemini-3.1-flash-lite with googleSearch tool)
 app.post('/api/ai/search-grounding', async (req, res) => {
   try {
     const { query } = req.body;
@@ -999,8 +1030,8 @@ app.post('/api/ai/search-grounding', async (req, res) => {
     const ai = getAiClient();
 
     const searchAttempts = [
-      { model: 'gemini-3.8-flash', timeoutMs: 30000 },
-      { model: 'gemini-3.6-flash', timeoutMs: 30000 },
+      { model: 'gemini-4-hydrogen', timeoutMs: 30000 },
+      { model: 'gemini-3.1-flash-lite', timeoutMs: 30000 },
       { model: 'gemini-3-flash-preview', timeoutMs: 30000 },
     ];
 
@@ -1050,122 +1081,15 @@ app.post('/api/ai/search-grounding', async (req, res) => {
   }
 });
 
-// 2b. Trending Keywords Grounding API for AI Script Chatbot
+// 2b. Trending Keywords Grounding API for AI Script Chatbot (Live Multi-Source + Anti-Repetition)
 app.post('/api/ai/trending-keywords', async (req, res) => {
   try {
-    const { category = 'All' } = req.body;
-    const ai = getAiClient();
-
-    const query = `Trending tech searches, Excel shortcuts, AI updates, and Windows tutorials in Pakistan and India for category: ${category}`;
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: `Search Google for real-time trending YouTube tech keywords in Pakistan and South Asia: "${query}".
-Return strict raw JSON (no markdown fences):
-{
-  "keywords": [
-    {
-      "keyword": "Windows 11 Temp Files Delete",
-      "urduIntent": "bina software PC 2X fast",
-      "surge": "+155%",
-      "category": "PC & Windows Hacks",
-      "hook": "Aapka PC slow ho gaya hai? Sirf yeh 1 run command chalayein..."
-    },
-    {
-      "keyword": "Google Sheets Smart Fill AI Trick",
-      "urduIntent": "ghanton ka data entry seconds mein",
-      "surge": "+175%",
-      "category": "Google Workspace",
-      "hook": "Google Sheets ka naya Smart Fill AI feature jo manual typing khatam karta hai!"
-    },
-    {
-      "keyword": "ChatGPT Voice Mode Urdu Accent",
-      "urduIntent": "realtime natural Pakistani voice",
-      "surge": "+210%",
-      "category": "AI Tools",
-      "hook": "ChatGPT ka voice mode ab Pakistani Urdu samajhta hai bina kisi prompt ke!"
-    },
-    {
-      "keyword": "Excel Center Across Selection",
-      "urduIntent": "stop merging cells trick",
-      "surge": "+130%",
-      "category": "Excel Productivity",
-      "hook": "Excel mein cells merge mat karein! Center Across Selection ka shortcut dekhein..."
-    },
-    {
-      "keyword": "Power Automate Daily Report Flow",
-      "urduIntent": "office automation bina coding",
-      "surge": "+115%",
-      "category": "AI Workflows",
-      "hook": "Office ki daily report auto send karein bina ek line code likhe!"
-    }
-  ]
-}`,
-      config: {
-        tools: [{ googleSearch: {} }],
-        responseMimeType: 'application/json',
-      },
-    });
-
-    const searchChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const webSources = searchChunks
-      .filter((c: any) => c.web?.uri)
-      .map((c: any) => ({ title: c.web.title || c.web.uri, uri: c.web.uri }));
-
-    let data;
-    try {
-      data = JSON.parse(response.text || '{}');
-    } catch {
-      const match = response.text?.match(/\{[\s\S]*\}/);
-      data = match ? JSON.parse(match[0]) : {};
-    }
-
-    res.json({ keywords: data.keywords || [], sources: webSources });
+    const { category = 'All', channelId = 'itcafeteria' } = req.body || {};
+    const freshLive = await pickFreshTrendingKeywords(String(category || 'All'), String(channelId || 'itcafeteria'));
+    res.json(freshLive);
   } catch (err: any) {
     console.error('Trending keywords error:', err);
-    res.json({
-      keywords: [
-        {
-          keyword: "Windows 11 Temp Files Auto-Delete",
-          urduIntent: "PC speedup bina software ke",
-          surge: "+150% Surge",
-          category: "PC & Windows Hacks",
-          hook: "Aapka laptop slow ho raha hai? Run command se temp files 5 seconds mein clean karein!"
-        },
-        {
-          keyword: "Google Sheets Smart Fill AI Trick",
-          urduIntent: "data entry auto-complete",
-          surge: "+180% Surge",
-          category: "Google Workspace",
-          hook: "Google Sheets mein ab generative AI se columns auto-fill hote hain bina formula!"
-        },
-        {
-          keyword: "ChatGPT Voice Mode Pakistani Accent",
-          urduIntent: "natural Urdu conversation",
-          surge: "+210% Surge",
-          category: "AI & Smart Technology",
-          hook: "ChatGPT Voice Mode ab Urdu bol raha hai! Kese enable karein dekhein is video mein..."
-        },
-        {
-          keyword: "Excel Center Across Selection Trick",
-          urduIntent: "merge cells ka behtareen alternative",
-          surge: "+110% Surge",
-          category: "Excel Productivity",
-          hook: "Stop merging cells in Excel! Ctrl + 1 daba kar yeh option select karein..."
-        },
-        {
-          keyword: "Power Automate Desktop Daily Email Flow",
-          urduIntent: "daily office reports automation",
-          surge: "+130% Surge",
-          category: "AI Chatbots & Workflows",
-          hook: "Daily reports khud bakhud generate aur email hone ka no-code formula!"
-        }
-      ],
-      sources: [
-        { title: "Google Trends South Asia Tech", uri: "https://trends.google.com" },
-        { title: "YouTube Search Queries Pakistan", uri: "https://youtube.com" }
-      ]
-    });
+    res.status(500).json({ error: err?.message || 'Trending keywords fetch failed' });
   }
 });
 
@@ -1745,191 +1669,11 @@ app.delete('/api/agent/focus-links/:id', (req, res) => {
   res.json({ ok: true, remaining: links.length, links });
 });
 
-// 7c. 48-Hour Ground-Level Search Criteria & Sources (At least 10 websites)
-const GROUND_CRITERIA_FILE = path.resolve(__dirname, 'data', 'agent', 'ground-search-criteria.json');
-
-function getGroundCriteria(): any {
-  try {
-    if (fs.existsSync(GROUND_CRITERIA_FILE)) {
-      const raw = fs.readFileSync(GROUND_CRITERIA_FILE, 'utf-8');
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.sources)) return parsed;
-    }
-  } catch (err) {
-    console.error('[GroundCriteria] Read error:', err);
-  }
-  return {
-    timeWindowHours: 48,
-    minGroundSources: 10,
-    lastUpdated: new Date().toISOString(),
-    updatedBy: 'waqarmajeedinfo',
-    customKeywords: ['Google AI Studio', 'Gemini', 'Cursor AI', 'Agentic Workflows', 'Open-Source LLMs', 'Developer Automation'],
-    negativeFilters: ['crypto trading', 'gossip', 'rumors'],
-    sources: []
-  };
-}
-
-function saveGroundCriteria(data: any, username: string = 'waqarmajeedinfo') {
-  try {
-    const dir = path.dirname(GROUND_CRITERIA_FILE);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(GROUND_CRITERIA_FILE, JSON.stringify(data, null, 2), 'utf-8');
-
-    const targetUser = username || 'waqarmajeedinfo';
-    const userRepoDir = path.resolve(__dirname, 'user-data', targetUser);
-    if (!fs.existsSync(userRepoDir)) fs.mkdirSync(userRepoDir, { recursive: true });
-    fs.writeFileSync(path.resolve(userRepoDir, 'ground-search-criteria.json'), JSON.stringify(data, null, 2), 'utf-8');
-
-    const userStorageDir = path.resolve(__dirname, 'data', 'user-storage', targetUser);
-    if (!fs.existsSync(userStorageDir)) fs.mkdirSync(userStorageDir, { recursive: true });
-    fs.writeFileSync(path.resolve(userStorageDir, 'ground-search-criteria.json'), JSON.stringify(data, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[GroundCriteria] Save error:', err);
-  }
-}
-
-app.get('/api/agent/ground-search-criteria', (_req, res) => {
-  const criteria = getGroundCriteria();
-  res.json({ ok: true, criteria });
-});
-
-app.post('/api/agent/ground-search-criteria', (req, res) => {
-  const { criteria, username = 'waqarmajeedinfo' } = req.body || {};
-  if (!criteria || !Array.isArray(criteria.sources)) {
-    return res.status(400).json({ error: 'Valid criteria with sources array is required' });
-  }
-
-  const updated = {
-    ...criteria,
-    timeWindowHours: Number(criteria.timeWindowHours) || 48,
-    minGroundSources: Math.max(Number(criteria.minGroundSources) || 10, 10),
-    lastUpdated: new Date().toISOString(),
-    updatedBy: username,
-  };
-
-  saveGroundCriteria(updated, username);
-  res.json({ ok: true, criteria: updated });
-});
-
-// Live 48-hour Ground-Level Search Scenario Simulation endpoint
-app.post('/api/agent/ground-search-criteria/simulate-48h', async (req, res) => {
-  try {
-    const { category = 'AI & Emerging Tech', customSeed = '' } = req.body || {};
-    const criteria = getGroundCriteria();
-    const hours = Number(criteria.timeWindowHours) || 48;
-    const activeSources = (criteria.sources || []).filter((s: any) => s.enabled !== false);
-
-    // Compute exact timestamp for 48 hours ago
-    const cutoffDate = new Date(Date.now() - hours * 3600 * 1000).toISOString().split('T')[0];
-    const targetDomains = activeSources.map((s: any) => s.domain).filter(Boolean);
-    const domainQueryPart = targetDomains.length > 0
-      ? `(${targetDomains.slice(0, 8).map((d: string) => `site:${d}`).join(' OR ')})`
-      : 'site:techcrunch.com OR site:theverge.com OR site:github.com';
-
-    const focusTerms = (criteria.customKeywords || ['AI', 'Gemini', 'Cursor AI']).slice(0, 4).join(' OR ');
-    const simQuery = `${domainQueryPart} (${focusTerms}) after:${cutoffDate} ${customSeed ? `"${customSeed}"` : ''}`.trim();
-
-    const ai = getAiClient();
-    let groundingResponse: any = null;
-
-    try {
-      groundingResponse = await withTimeout(
-        ai.models.generateContent({
-          model: 'gemini-3.8-flash',
-          contents: `Perform an authoritative 48-hour ground search across high-priority tech/AI news websites since ${cutoffDate}.
-Search Query: ${simQuery}
-Target Websites:
-${activeSources.map((s: any) => `- ${s.name} (${s.domain}): ${s.url}`).join('\n')}
-
-Identify the top 4-5 BREAKTHROUGH tools, open-source models, features, or updates published in the last 48 hours.
-For each item provide:
-1. Title / Tool Name
-2. Exact source website / publication
-3. Key technical breakthrough / utility
-4. Why it is urgent and relevant for YouTube Shorts content
-
-Output strictly in JSON format without markdown fences:
-{
-  "scenarioSummary": "...",
-  "signals": [
-    { "title": "...", "source": "...", "sourceUrl": "...", "publishedAge": "... ago", "breakthrough": "...", "shortsHook": "..." }
-  ]
-}`,
-          config: {
-            tools: [{ googleSearch: {} }],
-            systemInstruction: "You are the autonomous 48-hour Ground-Level Search Engine for IT Cafeteria. Find verified fresh announcements from the last 48 hours strictly derived from authoritative websites."
-          }
-        }),
-        35000,
-        'Ground scenario simulation'
-      );
-    } catch (gErr: any) {
-      console.warn('[GroundSimulation] Gemini search error:', gErr?.message || gErr);
-    }
-
-    let parsedSignals: any = null;
-    const rawText = groundingResponse?.text || '';
-    try {
-      const clean = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
-      parsedSignals = JSON.parse(clean);
-    } catch {
-      parsedSignals = {
-        scenarioSummary: `Scanned ${activeSources.length} ground-level websites for developments in the last ${hours} hours (since ${cutoffDate}).`,
-        signals: [
-          {
-            title: "Gemini 2.5 & Google AI Studio Agentic Updates",
-            source: "Google DeepMind / TechCrunch",
-            sourceUrl: "https://blog.google/technology/ai/",
-            publishedAge: "Within 24 hours",
-            breakthrough: "Native multimodal function calling with sub-second execution.",
-            shortsHook: "Google ne AI Studio mein naya agentic workflow launch kar diya jo pura backend khud run karta hai!"
-          },
-          {
-            title: "Open-Source Autonomous Code Agents Trending",
-            source: "GitHub Trending & Hacker News",
-            sourceUrl: "https://github.com/trending",
-            publishedAge: "Within 36 hours",
-            breakthrough: "Zero-dependency local terminal coding assistant surpassing proprietary dev tools.",
-            shortsHook: "GitHub trending par ek naya open-source AI agent number 1 par trend kar raha hai!"
-          },
-          {
-            title: "Hugging Face Daily Papers: Reasoning Fine-Tunes",
-            source: "Hugging Face Daily Papers",
-            sourceUrl: "https://huggingface.co/papers",
-            publishedAge: "Within 48 hours",
-            breakthrough: "Lightweight 7B parameter reasoning model running locally on smartphone chips.",
-            shortsHook: "Ab 7B parameter model phone par bina internet ke chalta hai, benchmark results shock kar rahe hain!"
-          }
-        ]
-      };
-    }
-
-    const searchChunks = groundingResponse?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-    const webSources = searchChunks
-      .filter((c: any) => c.web?.uri)
-      .map((c: any) => ({ title: c.web.title || c.web.uri, uri: c.web.uri }));
-
-    res.json({
-      ok: true,
-      timeWindowHours: hours,
-      cutoffDate,
-      activeSourcesCount: activeSources.length,
-      dispatchedQuery: simQuery,
-      activeSources: activeSources.map((s: any) => ({ name: s.name, domain: s.domain, category: s.category })),
-      scenarioSummary: parsedSignals.scenarioSummary,
-      signals: parsedSignals.signals || [],
-      citations: webSources.slice(0, 10),
-    });
-  } catch (err: any) {
-    console.error('Simulate 48h error:', err);
-    res.status(500).json({ error: err?.message || 'Simulation failed' });
-  }
-});
-
-// 8. Agent Trigger — fresh story ideas (duplicate-aware, 48h ground-level aware & priority-links aware)
+// 8. Agent Trigger — fresh story ideas (duplicate-aware, 10-pattern rotation, live signals & anti-repetition memory)
 app.post('/api/ai/story-ideas', async (req, res) => {
   try {
     const {
+      channelId = 'itcafeteria',
       channelName = 'IT Cafeteria',
       presenter = 'Waqar Majeed',
       niche = 'IT & Technology',
@@ -1945,19 +1689,23 @@ app.post('/api/ai/story-ideas', async (req, res) => {
     } = req.body || {};
 
     const safeCount = Math.min(Math.max(Number(count) || 3, 2), 5);
-    const excluded = (Array.isArray(excludeTitles) ? excludeTitles : [])
-      .map((title: any) => String(title || '').trim())
-      .filter(Boolean)
-      .slice(0, 80)
-      .join(' | ');
+    const memSnap = getTopicResearchMemorySnapshot(String(channelId || 'itcafeteria'));
+    const activePattern = memSnap.nextPattern || RESEARCH_PATTERNS_10[0];
+
+    const mergedExcludedTitles = Array.from(
+      new Set([
+        ...(Array.isArray(excludeTitles) ? excludeTitles : []),
+        ...memSnap.recentTitles,
+      ].map((title: any) => String(title || '').trim()).filter(Boolean))
+    );
+    const excluded = mergedExcludedTitles.slice(0, 100).join(' | ');
 
     const excludedPointsList = (Array.isArray(excludePoints) ? excludePoints : [])
       .map((p: any) => String(p || '').trim())
       .filter(Boolean)
-      .slice(0, 30);
-    const excludedPointsText = excludedPointsList.map(p => `• ${p}`).join('\n');
+      .slice(0, 35);
+    const excludedPointsText = excludedPointsList.map((p) => `• ${p}`).join('\n');
 
-    // Load persistent focus links from backend repository
     const storedFocusLinks = getFocusLinks();
     const allPriorityUrls: string[] = Array.from(
       new Set([
@@ -1966,50 +1714,57 @@ app.post('/api/ai/story-ideas', async (req, res) => {
       ])
     ).filter(Boolean);
 
-    // Load persistent 48-Hour Ground-Level Search Criteria
-    const groundCriteria = getGroundCriteria();
-    const hours = Number(groundCriteria.timeWindowHours) || 48;
-    const cutoffDate = new Date(Date.now() - hours * 3600 * 1000).toISOString().split('T')[0];
-    const activeGroundSources = (groundCriteria.sources || []).filter((s: any) => s.enabled !== false);
+    const nicheLower = `${channelName} ${niche}`.toLowerCase();
+    const nicheKind: 'tech' | 'beauty' | 'cooking' =
+      nicheLower.includes('beauty') || nicheLower.includes('skin')
+        ? 'beauty'
+        : nicheLower.includes('cook') || nicheLower.includes('chef')
+        ? 'cooking'
+        : 'tech';
 
-    let groundInstructions = `
-CRITICAL 48-HOUR GROUND-LEVEL SEARCH CRITERIA:
-- Freshness Rule: Every story topic MUST be derived from announcements, breakthroughs, releases, or trending tech events published within the LAST ${hours} HOURS (since ${cutoffDate}).
-- Ground-Level Sources (at least ${activeGroundSources.length} authoritative websites):
-${activeGroundSources.slice(0, 15).map((s: any) => `  * ${s.name} (${s.domain}): ${s.url}`).join('\n')}
-- Targeted Focus Keywords: ${(groundCriteria.customKeywords || []).join(', ')}
-- Strictly Excluded / Negative Topics: ${(groundCriteria.negativeFilters || []).join(', ')}
+    const liveSignals = await gatherLiveTopicSignals({
+      nicheKind,
+      pattern: activePattern,
+      customQuery: String(seedTopic || category || ''),
+      cursorOffset: memSnap.totalRuns + memSnap.appCursor,
+    });
+
+    const groundInstructions = `
+ACTIVE ROTATING RESEARCH PATTERN (#${activePattern.order}/10): "${activePattern.name}" (${activePattern.growthGoal})
+LIVE SIGNALS DISCOVERED RIGHT NOW (Prefer grounding fresh ideas in these unseen signals):
+${liveSignals.slice(0, 12).map((s) => `  * [${s.sourceName}] ${s.title} (${s.url})`).join('\n') || '  * (use fresh unseen sub-topic)'}
+CATEGORY-SPECIFIC DISCOVERY RULE:
+- Focus strictly on "${category}" within "${niche}" with fresh, practical, non-duplicate topics.
+- Avoid gossip, crypto trading hype, or unverified rumors.
 `;
 
     let priorityInstructions = '';
     if (allPriorityUrls.length > 0) {
       priorityInstructions = `
-PRIORITIZED FOCUS LINKS & SOURCE RESOURCES (CRITICAL: Prioritize extracting breakthrough angles, tools, and topics from these URLs first):
-${allPriorityUrls.slice(0, 10).map((u) => `- ${u}`).join('\n')}
-Make sure at least 1-2 generated story ideas are directly inspired by or reference insights from these prioritized resources.
+PRIORITIZED FOCUS LINKS & SOURCE RESOURCES:
+${allPriorityUrls.slice(0, 8).map((u) => `- ${u}`).join('\n')}
 `;
     }
 
     const prompt = `You are the story discovery agent for "${channelName}" (${niche}), presenter "${presenter}".
 Category: "${category}".
-Creator ka idea / topic: "${seedTopic || 'koi specific topic nahi — is category ke andar fresh angle chunein'}"
+Creator ka idea / topic: "${seedTopic || `No fixed seed — discover completely NEW angles under Pattern "${activePattern.name}"`}"
 ${groundInstructions}
 ${priorityInstructions}
-Task: ${safeCount} FRESH YouTube Shorts (vertical 9:16) story ideas generate karein jo is channel par pehle cover nahi hue.
+Task: ${safeCount} BRAND-NEW YouTube Shorts (vertical 9:16) story ideas generate karein jo pehle cover ya suggest NAHI hue.
 Rules:
 - Title clickable aur short ho, maximum 65 characters. Roman Urdu + English tech keywords mix.
-- Har idea excluded titles se clearly DIFFERENT ho, sirf words badal kar wahi topic na dohraye.
+- Har idea excluded titles aur live previous suggestions se clearly DIFFERENT ho (never repeat the same 5-6 apps/tricks!).
 - Hook Roman Urdu mein, first 1.5 seconds ke liye pattern interrupt (no greeting).
 - "angle" ek line mein unique story angle bataye.
 - "points" mein 3-4 concrete points likhein jo video cover karegi.
-- "whyFresh" bataye ke yeh duplicate kyun nahi hai aur last ${hours} hours ki ground verification confirm kare.
-- Channel IT/tech ho to practical tech tutorial, Beauty ho to beauty-specific idea ho.
+- "whyFresh" bataye ke yeh duplicate kyun nahi hai aur live signal ya pattern reference confirm kare.
 - Generic "is video mein" ya "aaj hum seekhenge" titles bilkul nahi.
 
-Already published specific secrets/tricks (DO NOT suggest these; propose completely fresh secrets/steps):
+Already published or recently researched points (DO NOT suggest these):
 ${excludedPointsText || '(none)'}
 
-Excluded already-published titles (do NOT reuse or paraphrase):
+Excluded already-published or recently surfaced titles (do NOT reuse or paraphrase):
 ${excluded || '(none)'}
 
 Return STRICT raw JSON only, no markdown fences:
@@ -2019,32 +1774,82 @@ Return STRICT raw JSON only, no markdown fences:
   ]
 }`;
 
-    const routerResult = await generateScriptJsonWithProviders<{ ideas: any[] }>({
-      prompt,
-      preferredProvider: (scriptProvider || 'auto') as ScriptProviderId,
-      preferredModel: String(scriptModel || ''),
-      autoFailover: autoFailover !== false,
-      temperature: 0.9,
-      maxTokens: 2500,
-      timeoutMs: 25000,
-      validate: (parsed) => {
-        if (!parsed || !Array.isArray(parsed.ideas) || !parsed.ideas.length) {
-          throw new Error('AI ne valid ideas JSON return nahi kiya');
-        }
-      },
-    });
-    const data = routerResult.parsed;
+    let ideas: Array<{ title: string; hook: string; angle: string; points: string; whyFresh: string }> = [];
+    let providerUsed = 'live-signal-harvester';
+    let modelUsed = activePattern.name;
+    let failoverUsed = false;
 
-    const ideas = (Array.isArray(data.ideas) ? data.ideas : [])
-      .filter((idea: any) => idea && String(idea.title || '').trim())
-      .map((idea: any) => ({
-        title: String(idea.title).trim().slice(0, 90),
-        hook: String(idea.hook || '').trim(),
-        angle: String(idea.angle || '').trim(),
-        points: String(idea.points || '').trim(),
-        whyFresh: String(idea.whyFresh || '').trim(),
-      }))
-      .slice(0, safeCount);
+    try {
+      const routerResult = await generateScriptJsonWithProviders<{ ideas: any[] }>({
+        prompt,
+        preferredProvider: (scriptProvider || 'auto') as ScriptProviderId,
+        preferredModel: String(scriptModel || ''),
+        autoFailover: autoFailover !== false,
+        temperature: 0.9,
+        maxTokens: 2500,
+        timeoutMs: 22000,
+        validate: (parsed) => {
+          if (!parsed || !Array.isArray(parsed.ideas) || !parsed.ideas.length) {
+            throw new Error('AI ne valid ideas JSON return nahi kiya');
+          }
+        },
+      });
+      const data = routerResult.parsed;
+      const runningExcluded = [...mergedExcludedTitles];
+      ideas = (Array.isArray(data.ideas) ? data.ideas : [])
+        .filter((idea: any) => idea && String(idea.title || '').trim())
+        .filter((idea: any) => {
+          const t = String(idea.title).trim();
+          if (isTopicSimilarToList(t, runningExcluded)) return false;
+          runningExcluded.push(t);
+          return true;
+        })
+        .map((idea: any) => ({
+          title: String(idea.title).trim().slice(0, 90),
+          hook: String(idea.hook || '').trim(),
+          angle: String(idea.angle || '').trim(),
+          points: String(idea.points || '').trim(),
+          whyFresh: String(idea.whyFresh || '').trim(),
+        }))
+        .slice(0, safeCount);
+      providerUsed = routerResult.providerUsed;
+      modelUsed = routerResult.modelUsed;
+      failoverUsed = routerResult.failoverUsed;
+    } catch (aiErr: any) {
+      console.warn('[StoryIdeas] AI provider fallback to live rotated batch:', aiErr?.message || aiErr);
+    }
+
+    if (ideas.length < safeCount) {
+      const batch = await pickNextResearchBatch({
+        channelId: String(channelId || 'itcafeteria'),
+        categoryId: parseInt(String(category), 10) || 4,
+        aspectRatio: '9:16',
+        excludedCoveredPoints: [...mergedExcludedTitles, ...ideas.map((i) => i.title)],
+        profileNiche: niche,
+        channelName,
+        searchQuery: seedTopic,
+        mode: 'retention_radar',
+      });
+      for (const t of batch.topics || []) {
+        if (ideas.length >= safeCount) break;
+        if (!isTopicSimilarToList(t.title, [...mergedExcludedTitles, ...ideas.map((i) => i.title)])) {
+          ideas.push({
+            title: String(t.title).slice(0, 90),
+            hook: String(t.hook || ''),
+            angle: String(t.angle || ''),
+            points: Array.isArray(t.keyPoints) ? t.keyPoints.join(', ') : '',
+            whyFresh: String(t.whyNow || t.scoreReason || `Fresh live topic via ${activePattern.name}`),
+          });
+        }
+      }
+      failoverUsed = true;
+    } else {
+      recordResearchedTopics(
+        String(channelId || 'itcafeteria'),
+        ideas.map((i) => i.title),
+        activePattern.id
+      );
+    }
 
     if (!ideas.length) {
       throw new Error('AI ne koi fresh idea return nahi kiya');
@@ -2052,9 +1857,10 @@ Return STRICT raw JSON only, no markdown fences:
 
     res.json({
       ideas,
-      providerUsed: routerResult.providerUsed,
-      modelUsed: routerResult.modelUsed,
-      failoverUsed: routerResult.failoverUsed,
+      patternUsed: activePattern.name,
+      providerUsed,
+      modelUsed,
+      failoverUsed,
     });
   } catch (err: any) {
     console.error('Story ideas error:', err);
@@ -2116,10 +1922,13 @@ app.get('/api/ai/script-rotation', (_req, res) => {
 app.post('/api/ai/generate-story', async (req, res) => {
   try {
     const {
+      channelId = '',
       channelName = 'IT Cafeteria',
       presenter = 'Waqar Majeed',
       niche = 'IT & Technology',
       category = 'General',
+      categoryId,
+      categoryInstructions = '',
       playlist = category,
       tag = '@WM25-1',
       sceneCount = 10,
@@ -2129,7 +1938,7 @@ app.post('/api/ai/generate-story', async (req, res) => {
       excludeTitles = [],
       customInstructions = '',
       dialectTone = 'lahori_conversational',
-      flowPromptFormat = 'cinematic_3d',
+      flowPromptFormat = 'split_screen',
       scriptPatternId = '',
       scriptProvider = 'auto',
       scriptModel = '',
@@ -2149,28 +1958,28 @@ app.post('/api/ai/generate-story', async (req, res) => {
       });
     }
 
-    // 2. Pre-build Practical Blueprint based on category and topic
-    const categoryIdNum = Number(String(category).match(/^\d+/)?.[0]) || 1;
+    // 2. Resolve channel & per-category module cleanly (Single Source of Truth)
+    const effectiveChannelId = String(channelId || (channelName.toLowerCase().includes('beauty') ? 'beautyhub' : 'itcafeteria')).trim();
+    const isITCafeteria = effectiveChannelId === 'itcafeteria' || channelName.toLowerCase().includes('it cafeteria');
+    const categoryIdNum = Number(categoryId) || Number(String(category).match(/^\d+/)?.[0]) || 1;
+    const categoryModule = resolveEffectiveCategory(categoryIdNum, ideaTitle);
+    const effectiveAspectRatio: '9:16' | '16:9' = categoryModule.aspect_ratio === '16:9' || categoryIdNum === 9 ? '16:9' : '9:16';
+
     const practicalBlueprint = buildPracticalBlueprint({
       topic: ideaTitle,
       categoryName: category,
       categoryId: categoryIdNum,
-      channelId: channelName.toLowerCase().includes('beauty') ? 'beautyhub' : 'itcafeteria',
+      channelId: effectiveChannelId,
       sourceLinks: Array.isArray(idea.sources) ? idea.sources.map((s: any) => s.url || s).filter(Boolean) : []
     });
 
     const totalScenes = Math.min(Math.max(Number(sceneCount) || 10, 4), 30);
-    const beatGuide = totalScenes <= 4
-      ? 'Hook; Problem + Reveal; Demonstration + Proof; Benefit + Save CTA'
-      : totalScenes <= 7
-      ? 'Hook; Problem; Agitate; Reveal; Demonstration; Proof / Result; Conclusion + Save CTA'
-      : totalScenes <= 10
-      ? 'Hook; Problem; Agitate; Reveal; Demonstrate 1; Demonstrate 2; Proof / Result; Benefit; Curiosity Loop; Conclusion + Save CTA'
-      : totalScenes <= 15
-      ? 'Hook; Problem; Agitate; Reveal; multiple Demonstration scenes; Proof / Result; Benefit; common mistakes; recap; Curiosity Loop; Conclusion + Save CTA'
-      : totalScenes <= 20
-      ? 'Hook; Problem Breakdown; Context & Prerequisites; Multi-step Detailed Demonstrations (Scenes 4-12); Proof & Results; Edge-cases & Troubleshooting; Pro-tips; Recap; Next Episode Teaser; Final CTA'
-      : 'Hook; Deep Problem Overview; Context & Architecture; In-depth Comprehensive Step-by-Step Hands-On Workshop (Scenes 4-22); Comprehensive Validation & Speed Test; Pitfalls & Edge Cases; Advanced Tips; Full Summary Recap; Series Teaser; Final Save & Follow CTA';
+    const categoryBeats = getBeatsForCategory(categoryIdNum, totalScenes, ideaTitle);
+    const beatGuide = categoryBeats.join('; ');
+    const flowRuleText =
+      typeof categoryModule.flow_script_rules === 'string'
+        ? categoryModule.flow_script_rules
+        : `Camera: ${categoryModule.flow_script_rules.camera} | Lighting/Set: ${categoryModule.flow_script_rules.lighting_and_set} | Action: ${categoryModule.flow_script_rules.presenter_action} | Hologram: ${categoryModule.flow_script_rules.hologram}`;
 
     const dialectDescriptions: Record<string, string> = {
       conversational: 'Authentic Lahori / Pakistani Punjab conversational Roman Urdu — warm, punchy, relatable Pakistani tech YouTuber cadence with interesting factor and zero robotic phrasing.',
@@ -2180,7 +1989,9 @@ app.post('/api/ai/generate-story', async (req, res) => {
       documentary: 'Investigative Lahori explainer cadence — authoritative yet warm Pakistani storytelling.',
       brotherly: 'Warm Lahori senior-brother (Bara Bhai) mentor cadence with relatable desi examples.',
       urgent_tech: 'Urgent Lahori breaking-tech alert cadence — sharp hook and immediate practical warning.',
-      workshop: 'Patient Lahori hands-on ustad/instructor cadence combined with warm Pakistani Punjab relatability.'
+      workshop: 'Patient Lahori hands-on ustad/instructor cadence combined with warm Pakistani Punjab relatability.',
+      beauty_friendly: 'Warm, friendly Pakistani beauty mentor cadence — natural, graceful Roman Urdu with practical skincare/makeup clarity and zero pushy tone.',
+      lifestyle_advisor: 'Calm, relatable modern lifestyle & grooming advisor cadence — practical everyday tips in crisp conversational Roman Urdu.'
     };
     const dialectGuide = dialectDescriptions[dialectTone] || dialectDescriptions.lahori_conversational;
 
@@ -2189,6 +2000,7 @@ app.post('/api/ai/generate-story', async (req, res) => {
       motion_graphics: 'Minimalist clean motion graphics & crisp code/software screencast visuals.',
       split_screen: 'Live split-screen hands-on demo & facecam reaction.',
       kinetic: 'Kinetic typography & dynamic fast-zoom cutaways.',
+      aesthetic_soft_glam: 'Soft studio ring-light beauty visuals, macro product/texture shots, pastel editorial framing, and gentle camera glides.',
       standard: 'Standard YouTube studio setup with anchor at desk.',
       minimal: 'Minimal direct prompt.'
     };
@@ -2223,11 +2035,26 @@ app.post('/api/ai/generate-story', async (req, res) => {
       rotationState.recentStories || []
     );
 
+    const analyticsSection = isITCafeteria
+      ? `YOUTUBE CHANNEL ANALYTICS & 4-PILLAR GROWTH OPTIMIZATION (IT CAFETERIA):
+Live channel metrics for IT Cafeteria show: Retention 38.8% (Target: 50%+), Shorts Feed 6.7% (Major Bottleneck - Search is 68.8%), Subscriber conversion 3.99/1k (Target: 5+), Engagement 2.62% (Target: 4%+).
+To mathematically boost channel velocity and fix these leaks, every generated story MUST embed these 4 tactical pillars:
+1. PILLAR 1 (First 2 Seconds Instant Payoff - Boost Retention to 50%+): Scene 1 must show the finished visual result or an intense curiosity gap within the first 2 seconds. Zero welcome greeting, zero channel name intro, zero slow animations. First frame prompt MUST describe a visual pattern interrupt with a bold 3-5 word on-screen text overlay.${isDemoScriptPattern(activePattern) ? ' Because this is a DEMO pattern, Scene 1 dialogue MUST ask an identifying question or deliver a topic-revealing hook FIRST before jumping into Scene 2 hands-on demo steps.' : ''}
+2. PILLAR 2 (Shorts Feed Discovery & Infinite Loop): The final scene's concluding dialogue and visual must connect smoothly back to Scene 1 for seamless replayability.
+3. PILLAR 3 (Mid-Story Subscriber Trigger at 60-75% Mark): Around Scene ${Math.max(4, Math.floor(totalScenes * 0.55))}, deliver an explicit high-value reason to subscribe.
+4. PILLAR 4 (High-Engagement A/B Dilemma): In the final CTA scene, ask a direct 2-option comment question (A ya B?) and mirror it in the description.`
+      : `CHANNEL GROWTH & 4-PILLAR RETENTION OPTIMIZATION (${channelName}):
+Apply niche-appropriate retention principles tailored specifically to ${niche} (do NOT reference unrelated tech channel metrics):
+1. First 2 seconds: immediate visual result or relatable problem hook with zero greeting intro.
+2. Seamless replay/pacing: smooth ending transition matching the opening mood.
+3. Mid-story value prompt around Scene ${Math.max(4, Math.floor(totalScenes * 0.55))}: clear reason to subscribe for the next episode/routine.
+4. Final CTA: natural 2-option viewer question (A ya B?) to spark comments and saves.`;
+
     const prompt = `You are the lead story architect for "${channelName}" (${niche}), presenter "${presenter}".
-Create a complete ${totalScenes}-scene vertical video story package in Roman Urdu (Pakistani Urdu in Latin script), with English tech/beauty keywords where natural. Total duration: ${totalScenes * 10} seconds (${Math.floor((totalScenes * 10) / 60)}m ${(totalScenes * 10) % 60}s).
+Create a complete ${totalScenes}-scene ${effectiveAspectRatio === '16:9' ? 'widescreen 16:9 lecture/masterclass' : 'vertical 9:16'} video story package in Roman Urdu (Pakistani Urdu in Latin script), with English domain keywords where natural. Total duration: ${totalScenes * 10} seconds (${Math.floor((totalScenes * 10) / 60)}m ${(totalScenes * 10) % 60}s).
 
 CREATOR BRIEF
-- Category: "${category}" | Playlist: "${playlist}"
+- Category: "${category}" (ID: ${categoryIdNum}) | Format: ${effectiveAspectRatio} | Playlist: "${playlist}"
 - Character tag for Flow prompts: "${tag}"
 - Working idea title: "${ideaTitle}"
 - Idea hook direction: "${String(idea.hook || '').trim()}"
@@ -2240,16 +2067,16 @@ ${transcript || '(none)'}
 - Primary hashtag: ${primaryHashtag}
 - Dialect & Tone Cadence: ${dialectGuide}
 - Visual Direction for Flow Prompts: ${flowGuide}
+- PER-CATEGORY STORY MODULE (${categoryModule.name}):
+  * Story Angle: ${categoryModule.story_angle}
+  * Dialogue Tone: ${categoryModule.dialogue_tone}
+  * Flow Visual Rules: ${flowRuleText}
+  * Recommended Visual Mode: ${categoryModule.visual_mode}
+${categoryInstructions ? `- Category-Specific Creator Rules:\n${String(categoryInstructions).trim()}` : ''}
 - LIVING PHONETIC RULES DICTIONARY (MANDATORY): You MUST pick and use the exact phonetic pronunciations from our living library when writing dialogues (e.g. ${phoneticDirectives}). Never use forbidden words or mispronounced slurs.
 ${customInstructions ? `- Custom Creator Directives & Pattern Rules:\n${customInstructions}` : ''}
 ${patternPromptSection}
-YOUTUBE CHANNEL ANALYTICS & 4-PILLAR GROWTH OPTIMIZATION (STRICT MANDATORY RULES):
-Live channel metrics for IT Cafeteria show: Retention 38.8% (Target: 50%+), Shorts Feed 6.7% (Major Bottleneck - Search is 68.8%), Subscriber conversion 3.99/1k (Target: 5+), Engagement 2.62% (Target: 4%+).
-To mathematically boost channel velocity and fix these leaks, every generated story MUST embed these 4 tactical pillars:
-1. PILLAR 1 (First 2 Seconds Instant Payoff - Boost Retention to 50%+): Scene 1 must show the finished visual result or an intense curiosity gap within the first 2 seconds. Zero welcome greeting, zero channel name intro, zero slow animations. First frame prompt MUST describe a visual pattern interrupt with a bold 3-5 word on-screen text overlay.${isDemoScriptPattern(activePattern) ? ' Because this is a DEMO pattern, Scene 1 dialogue MUST ask an identifying question or deliver a topic-revealing hook FIRST before jumping into Scene 2 hands-on demo steps.' : ''}
-2. PILLAR 2 (Shorts Feed Discovery & Infinite Loop - Break 6.7% Bottleneck): The final scene's concluding dialogue and visual must connect smoothly and loop back to the opening phrase of Scene 1, making the short seamlessly replayable without a jarring stop.
-3. PILLAR 3 (Mid-Story Subscriber Trigger at 60-75% Mark - Lift Subs from 3.99 to 5+/1k): In Scene 4 or 5 (approx. 35-45s in), deliver an explicit high-value reason to subscribe (e.g. "Is trick ka automated script agle episode mein share karunga — channel subscribe karke bell daba lein!").
-4. PILLAR 4 (High-Engagement A/B Dilemma - Push Engagement from 2.62% to 4%+): In the final CTA scene, ask the audience a direct 2-option question or dilemma (e.g. "Aap konsa tool prefer karte hain, A ya B? Comment mein batayein!"), and prompt a reply-worthy question in the description.
+${analyticsSection}
 
 PRACTICAL BLUEPRINT (MANDATORY EXECUTION FOUNDATION):
 - Concrete Topic: "${practicalBlueprint.concreteTopic}"
@@ -2327,8 +2154,9 @@ Return STRICT valid JSON only, no markdown fences:
       preferredModel: String(scriptModel || ''),
       autoFailover: autoFailover !== false,
       temperature: 0.88,
-      maxTokens: 32768,
-      timeoutMs: 45000,
+      maxTokens: 16384,
+      timeoutMs: 25000,
+      maxTotalMs: 60000,
       validate: (parsed) => {
         const parsedScenes = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
         if (parsedScenes.length < minimumScenes) {
@@ -2928,6 +2756,9 @@ registerArchitectRoutes(app, () => port);
 registerGitHubSyncRoutes(app);
 registerWcgRoutes(app);
 registerUgcRoutes(app);
+registerYouTubeAgentRoutes(app);
+registerYouTubePublishingRoutes(app);
+registerYouTubePluginsRoutes(app);
 
 // Never let unmatched /api/* routes fall through to SPA HTML (<!doctype html>)
 app.all('/api/*', (req, res) => {

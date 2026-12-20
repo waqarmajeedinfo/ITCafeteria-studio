@@ -1792,7 +1792,7 @@ export const MultiUserManagerModal: React.FC<MultiUserManagerModalProps> = ({ is
                               onChange={(e) => setPermissionToggles({ ...permissionToggles, canAccessArchitect: e.target.checked })}
                               className="accent-purple-500 rounded"
                             />
-                            <span className="text-slate-200">Autonomous Architect (16 Skills)</span>
+                            <span className="text-slate-200">Autonomous Architect (18 Skills)</span>
                           </label>
 
                           <label className="flex items-center gap-2.5 p-2 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer hover:border-slate-700">

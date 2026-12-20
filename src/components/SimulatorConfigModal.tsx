@@ -303,7 +303,7 @@ export const IT_CAFETERIA_10_CATEGORY_RULES: CategoryRuleItem[] = [
   {
     id: 4,
     name: '4. PC & Windows Hacks',
-    instructions: 'IT Cafeteria Script Rule (Cat 4 — Windows & PC Hacks): Ongoing part-by-part series (Part 1, Part 2...) for Windows optimization, troubleshooting & command-line tricks. Structure: 1) Shocking PC lag/error hook with Part number (0-10s), 2) Root cause of why Windows slows down/breaks, 3) Hidden tool/setting or PowerShell/CMD trick reveal, 4) Step 1 exact command or hotkey (Win+R, Win+V, CMD), 5) Step 2 verification, 6) Instant benchmark test & RAM/CPU drop proof, 7) Safety disclaimer & restore point tip, 8) Advanced power-user tweak, 9) Part summary & next episode teaser, 10) Subscribe for daily PC hacks CTA. 9:16 high-contrast desktop screencast with zoomed cursor keys and Waqar Majeed cutaways.',
+    instructions: 'IT Cafeteria Script Rule (Cat 4 — Windows & PC Hacks): Standalone complete-in-one-video tutorial (never promise next part or episode). Structure: 1) Hook (0-10s), 2) Problem + Agitate (show problem, last line shows cost of ignoring it), 3) Reveal hidden tool/setting or PowerShell/CMD trick, 4) Demo 1 exact command or hotkey (Win+R, Win+V, CMD), 5) Demo 2 verification, 6) Demo 3 instant benchmark & RAM/CPU drop proof, 7) Safety disclaimer & restore point tip, 8) Benefit / power-user tweak, 9) Curiosity Loop & recap, 10) Conclusion + Save CTA. 9:16 high-contrast desktop screencast with zoomed cursor keys and Waqar Majeed cutaways.',
     boundCategoryIds: [4]
   },
   {
@@ -321,7 +321,7 @@ export const IT_CAFETERIA_10_CATEGORY_RULES: CategoryRuleItem[] = [
   {
     id: 7,
     name: '7. Secrets (WhatsApp, Google, Windows, ChatGPT, etc.)',
-    instructions: 'IT Cafeteria Script Rule (Cat 7 — Secrets Series): Ongoing part-by-part series covering hidden, unadvertised settings in 16 daily-used apps (WhatsApp, Chrome, Maps, Gmail, Drive, Play Store, YouTube, Instagram, Facebook, TikTok, Telegram, Windows, ChatGPT, Gemini, CapCut). Structure: 1) "99% log yeh feature nahi jantey" teaser hook with app name (0-10s), 2) Screen proof of hidden button/gesture, 3) Secret Hack #1 step-by-step activation, 4) Instant privacy or productivity benefit, 5) Secret Hack #2 / bonus setting, 6) Live before/after demo, 7) Common mistake when using this app, 8) Practical privacy/security tip, 9) Recap in 5 seconds, 10) Comment which app secret you want next CTA. Macro phone/app screen capture with highlighted touches and arrows.',
+    instructions: 'IT Cafeteria Script Rule (Cat 7 — Secrets Series): Ongoing part-by-part series covering hidden, unadvertised settings in 16 daily-used apps (WhatsApp, Chrome, Maps, Gmail, Drive, Play Store, YouTube, Instagram, Facebook, TikTok, Telegram, Windows, ChatGPT, Gemini, CapCut, Google). Structure: 1) "99% log yeh feature nahi jantey" teaser hook with app name (0-10s), 2) Screen proof of hidden button/gesture, 3) Secret Hack #1 step-by-step activation, 4) Instant privacy or productivity benefit, 5) Secret Hack #2 / bonus setting, 6) Live before/after demo, 7) Common mistake when using this app, 8) Practical privacy/security tip, 9) Recap in 5 seconds, 10) Comment which app secret you want next CTA. Macro phone/app screen capture with highlighted touches and arrows.',
     boundCategoryIds: [7]
   },
   {
@@ -339,7 +339,7 @@ export const IT_CAFETERIA_10_CATEGORY_RULES: CategoryRuleItem[] = [
   {
     id: 10,
     name: '10. Custom Search',
-    instructions: 'IT Cafeteria Script Rule (Cat 10 — Custom Search): Dynamic topic supplied directly by user or real-time 48h search grounding, outside regular rotation. Structure: 1) Urgent breaking topic hook (0-10s), 2) Source-grounded fact check, 3) Core controversy or technical question answered, 4) Step-by-step verified instructions, 5) Official source citation (Google, Microsoft, OpenAI), 6) Live test proof, 7) Important caveats or regional restrictions, 8) Practical user takeaway, 9) Rapid summary, 10) Discussion question CTA. Grounded search snippets, verified source highlights, flexible dynamic camera setup.',
+    instructions: 'IT Cafeteria Script Rule (Cat 10 — Custom Search): Dynamic topic supplied directly by user or live category-specific web research, outside regular rotation. Structure: 1) Urgent breaking topic hook (0-10s), 2) Source-grounded fact check, 3) Core controversy or technical question answered, 4) Step-by-step verified instructions, 5) Official source citation (Google, Microsoft, OpenAI), 6) Live test proof, 7) Important caveats or regional restrictions, 8) Practical user takeaway, 9) Rapid summary, 10) Discussion question CTA. Grounded search snippets, verified source highlights, flexible dynamic camera setup.',
     boundCategoryIds: [10]
   }
 ];

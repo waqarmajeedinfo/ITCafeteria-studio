@@ -14,8 +14,6 @@
     "preferredLanguage": "Pure Roman Urdu (Strict zero Urdu/Arabic font script in UI)",
     "tone": "Respectful, proactive senior software engineer & co-pilot partner (addresses as Waqar Bhai)",
     "uiScrollLaw": "max-height: 80vh; overflow-y: auto; overscroll-behavior: contain;",
-    "searchWindowHours": 48,
-    "minimumGroundSources": 10,
     "scriptStyle": "High retention viral hooks in first 3 seconds, under 50 seconds for Shorts, clear technical payoff",
     "targetAudience": "Pakistani and global South Asian developer community, tech learners, and automation creators",
     "roleSecurity": "Quick switch strictly Super Admin only; standard users get explicit privilege checkboxes",
@@ -39,15 +37,6 @@
       "enforced": true,
       "dateAdded": "2026-11-06",
       "description": "All submenus in the Menu Bar Handler must have vertical Up/Down repositioning controls and direct numerical slot assignment."
-    },
-    {
-      "id": "dir-ground-search",
-      "category": "Agent Search Engine",
-      "title": "48-Hour Ground Search Across 10+ Sources",
-      "formula": "timeWindowHours: 48, minGroundSources: 10",
-      "enforced": true,
-      "dateAdded": "2026-11-06",
-      "description": "When AI searches for stories/topics, it must operate strictly within a 48-hour recency window across at least 10 high-authority tech websites."
     },
     {
       "id": "dir-rbac-admin-only-switch",
@@ -149,14 +138,6 @@
       "category": "Navigation UX"
     },
     {
-      "id": "int-102",
-      "timestamp": "2026-11-06T08:30:00Z",
-      "type": "content_strategy",
-      "summary": "48-Hour Ground Search across 10+ Sources",
-      "learnedTakeaway": "Agent story search must enforce a hard 48h recency filter grounded across TechCrunch, Verge, Hacker News, GitHub Trending, etc.",
-      "category": "Content Research"
-    },
-    {
       "id": "int-103",
       "timestamp": "2026-11-06T09:10:00Z",
       "type": "layout_law",
@@ -176,7 +157,7 @@
   "proactiveInsights": [
     {
       "id": "ins-1",
-      "title": "Trending 48h Ground Breakthrough",
+      "title": "Trending Live Topic Opportunity",
       "insight": "Open-source autonomous agent tools surging +180% on GitHub Trending today. A 45s Shorts breakdown comparing local vs cloud LLMs will yield high CTR.",
       "actionableRecommendation": "Trigger Autopilot Simulator with seed 'Local Autonomous Agent Frameworks' to generate Google Flow prompts.",
       "priority": "high",

@@ -10,6 +10,7 @@ import {
 } from './server_agent_management';
 import { scheduleGitHubSync } from './server_github_sync';
 import { getScriptProvidersStatus } from './server_script_providers';
+import { getTopicResearchMemorySnapshot } from './server_topic_research';
 import {
   createDefaultRotationState,
   selectNextPatternFromState,
@@ -106,6 +107,10 @@ function readLiveRotationState(): ScriptRotationState {
     };
   }
   return createDefaultRotationState();
+}
+
+export function readScriptRotationState(): ScriptRotationState {
+  return readLiveRotationState();
 }
 
 function buildPipelineEnv() {
@@ -507,25 +512,23 @@ export function registerArchitectRoutes(app: Express, getPort: () => number) {
       const stages: ArchitectOrchestrationRun['stages'] = [];
       const healedActions: string[] = [];
 
-      // Stage 1: Trend Analysis (social-media trend-search, topic-tracker, seo-keyword-research)
+      // Stage 1: Trend Analysis & Topic Discovery (5 skills)
       if (domainFilter === 'all' || domainFilter === 'trend_analysis') {
-        let groundOk = false;
-        let groundNote = '48h ground-search criteria offline';
-        try {
-          const gRes = await fetch(`http://127.0.0.1:${port}/api/agent/ground-search-criteria`);
-          groundOk = gRes.ok;
-          if (gRes.ok) {
-            const gData: any = await gRes.json();
-            const minSources = gData?.criteria?.minGroundSources || 10;
-            groundNote = `48h recency window & ${minSources}+ authority sources active for "${topic}".`;
-          }
-        } catch (e: any) {
-          groundNote = e?.message || groundNote;
-        }
+        const researchSnap = getTopicResearchMemorySnapshot(channelId);
+        const groundOk = Boolean(researchSnap?.nextPattern);
+        const groundNote = groundOk
+          ? `Next Pattern #${researchSnap.nextPattern.order}/10 (${researchSnap.nextPattern.name}) • ${researchSnap.totalRuns} research runs • ${researchSnap.seenTitlesCount} seen topics guarded.`
+          : 'Topic research rotation state unavailable';
         stages.push({
           domainId: 'trend_analysis',
           domainLabel: SKILL_DOMAIN_LABELS.trend_analysis,
-          skills: ['social-media trend-search', 'topic-tracker', 'seo-keyword-research'],
+          skills: [
+            'social-media trend-search',
+            'topic-tracker',
+            'seo-keyword-research',
+            'youtube-outlier-topic-research',
+            'youtube-audience-retention-radar',
+          ],
           status: groundOk ? 'passed' : 'warning',
           summary: groundNote,
         });
@@ -653,7 +656,7 @@ export function registerArchitectRoutes(app: Express, getPort: () => number) {
       recordAgentFunctionExecution({
         functionId: 'fn-architect-orchestrator',
         actionKey: 'ARCHITECT_SKILL_ORCHESTRATOR',
-        functionName: 'Autonomous YouTube & Business Architect (16 Skills)',
+        functionName: 'Autonomous YouTube & Business Architect (18 Skills)',
         method: 'POST',
         endpoint: '/api/architect/orchestrate',
         ok: report.overallPassed,

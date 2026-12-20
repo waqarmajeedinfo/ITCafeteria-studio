@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Autonomous YouTube & Business Automation Architect Engine
  *
- * Orchestrates 16 integrated agent skills across 5 domains, runs a 5-stage
+ * Orchestrates 18 integrated agent skills across 5 domains, runs a 5-stage
  * verification pipeline to detect rule conflicts and redundant content,
  * analyzes execution patterns for defects, and prevents story repetition.
  */
@@ -68,7 +68,7 @@ export const INTEGRATED_AGENT_SKILLS: IntegratedSkillSpec[] = [
     endpoint: '/api/ai/search-grounding',
     method: 'POST',
     defaultPayload: { query: 'Latest trending AI and Windows productivity hacks in South Asia 2026' },
-    verificationCheck: 'Confirms trend freshness within 48h window and source attribution.',
+    verificationCheck: 'Confirms trend freshness, live source attribution, and anti-repetition guard.',
   },
   {
     id: 'topic-tracker',
@@ -76,8 +76,8 @@ export const INTEGRATED_AGENT_SKILLS: IntegratedSkillSpec[] = [
     domainId: 'trend_analysis',
     domainLabel: SKILL_DOMAIN_LABELS.trend_analysis,
     stageOrder: 1,
-    role: 'Tracks 48h ground-search criteria, competitor RSS feeds, and pending queue depth.',
-    endpoint: '/api/agent/ground-search-criteria',
+    role: 'Tracks 10-pattern rotating discovery state, seen-topic anti-repetition memory, and queue depth.',
+    endpoint: '/api/profile/itcafeteria/topic-research/state',
     method: 'GET',
     verificationCheck: 'Prevents blocked, stale, or catalog-duplicate topics from entering queue.',
   },
@@ -92,6 +92,30 @@ export const INTEGRATED_AGENT_SKILLS: IntegratedSkillSpec[] = [
     method: 'POST',
     defaultPayload: { category: 'AI & Smart Technology' },
     verificationCheck: 'Verifies title <= 65 chars and non-generic search keyword density.',
+  },
+  {
+    id: 'youtube-outlier-topic-research',
+    name: 'youtube-outlier-topic-research',
+    domainId: 'trend_analysis',
+    domainLabel: SKILL_DOMAIN_LABELS.trend_analysis,
+    stageOrder: 1,
+    role: 'Scans live YouTube Competitor RSS uploads, YouTube Search Autocomplete, and GitHub/HN breakouts for outlier topics with high CTR & browse potential.',
+    endpoint: '/api/topic-research/outlier-scan',
+    method: 'POST',
+    defaultPayload: { channelId: 'itcafeteria', categoryId: 7, aspectRatio: '9:16' },
+    verificationCheck: 'Confirms live RSS/autocomplete breakout signals and zero overlap with covered library or seen research memory.',
+  },
+  {
+    id: 'youtube-audience-retention-radar',
+    name: 'youtube-audience-retention-radar',
+    domainId: 'trend_analysis',
+    domainLabel: SKILL_DOMAIN_LABELS.trend_analysis,
+    stageOrder: 1,
+    role: 'Rotates across 10 YouTube topic-discovery patterns (Long-Tail Intent, Pain-Point Mining, 20-App Rotation, High-RPM Office, Free-vs-Paid) with persistent anti-repetition memory.',
+    endpoint: '/api/topic-research/next-batch',
+    method: 'POST',
+    defaultPayload: { channelId: 'itcafeteria', categoryId: 4, aspectRatio: '9:16' },
+    verificationCheck: 'Advances pattern cursor each run and blocks >52% token similarity against previously surfaced topics.',
   },
 
   // 2. Copywriting & Scriptwriting

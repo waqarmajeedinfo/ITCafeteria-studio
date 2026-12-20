@@ -28,7 +28,6 @@ import {
   Radio,
   Terminal
 } from 'lucide-react';
-import { GroundLevelSearchDashboard } from './GroundLevelSearchDashboard';
 import { PUBLISHED_VIDEOS, type ChannelProfile } from '../data/channelData';
 import { getAllPublishedVideos, type DynamicPublishedStory } from '../lib/publishedLibraryStore';
 import { StoryPackageView, type GeneratedStory, type StoryIdea, type StoryScene } from './StoryPackageView';
@@ -312,7 +311,6 @@ export const AgentFlowScreen: React.FC<AgentFlowScreenProps> = ({
   const [story, setStory] = useState<GeneratedStory | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [stepIndex, setStepIndex] = useState(0);
-  const [showGroundModal, setShowGroundModal] = useState(false);
   const [bypassedDuplicates, setBypassedDuplicates] = useState<{
     originalTitle: string;
     pivotedToTitle: string;
@@ -322,7 +320,9 @@ export const AgentFlowScreen: React.FC<AgentFlowScreenProps> = ({
     simulatorConfig?.scriptProvider || 'auto'
   );
   const [scriptModel, setScriptModel] = useState<string>(
-    simulatorConfig?.scriptModel || 'gemini-4-hydrogen'
+    simulatorConfig?.scriptModel && simulatorConfig.scriptModel !== 'gemini-4-hydrogen'
+      ? simulatorConfig.scriptModel
+      : 'gemini-3.5-flash-lite'
   );
   const [autoFailover, setAutoFailover] = useState<boolean>(
     simulatorConfig?.autoFailover ?? true
@@ -431,11 +431,10 @@ export const AgentFlowScreen: React.FC<AgentFlowScreenProps> = ({
         });
         return check.verdict !== 'exact';
       });
-      const finalIdeas = freshIdeas.length ? freshIdeas : rawIdeas;
-
-      if (!finalIdeas.length) {
-        throw new Error('AI ne koi fresh idea return nahi kiya (tamam suggestions deleted blacklist ya duplicates mein hain)');
+      if (!freshIdeas.length) {
+        throw new Error('AI ne sirf duplicate ya purane topics return kiye — "Refresh" dabayein taake naya live rotated topic mile.');
       }
+      const finalIdeas = freshIdeas;
 
       if (!mountedRef.current) return;
       setIdeas(finalIdeas);
@@ -480,11 +479,15 @@ export const AgentFlowScreen: React.FC<AgentFlowScreenProps> = ({
       const coveredPointsExclusion = getAlreadyCoveredPointsList(profile.id, category.id);
       const antiTemplateDirective = `[STRICT ANTI-TEMPLATE & VARIETY RULE]: Never reuse repetitive script templates, identical opening hooks, or previously covered technical commands/points (${coveredPointsExclusion.slice(0, 10).join(', ')}). Enforce a fresh narrative structure, unique visual pacing, and original spoken Roman Urdu phrasing.`;
 
+      const categoryRuleInstructions = profile.categoryRules?.[category.id]?.instructions || '';
       const data = await postJson('/api/ai/generate-story', {
+        channelId: profile.id,
         channelName: profile.name,
         presenter: profile.presenter,
         niche: profile.niche,
         category: `${category.id}. ${category.name}`,
+        categoryId: category.id,
+        categoryInstructions: categoryRuleInstructions,
         playlist: category.playlist,
         tag: selection.tag,
         sceneCount: selection.sceneCount,
@@ -496,8 +499,8 @@ export const AgentFlowScreen: React.FC<AgentFlowScreenProps> = ({
           .map((message) => ({ role: message.role, text: message.text.trim().slice(0, 600) })),
         excludeTitles: buildExcludedTitles([idea.title]),
         excludePoints: coveredPointsExclusion,
-        dialectTone: simulatorConfig?.dialectTone || 'lahori_conversational',
-        flowPromptFormat: simulatorConfig?.flowPromptFormat || 'split_screen',
+        dialectTone: simulatorConfig?.dialectTone || (profile as any).engineConfig?.dialectTone || 'lahori_conversational',
+        flowPromptFormat: simulatorConfig?.flowPromptFormat || (profile as any).engineConfig?.flowPromptFormat || 'split_screen',
         customInstructions: `${antiTemplateDirective}\n${simulatorConfig?.customInstructions || ''}`.trim(),
         scriptProvider,
         scriptModel,
@@ -704,7 +707,9 @@ Status: bani`;
 
     // b. Next topic in the same category (from category topic bank)
     setCheckingProgress(`Searching next verified topic in Category ${currentCategoryId}...`);
-    const bank = (CATEGORY_TOPIC_BANK[currentCategoryId] || []).filter(Boolean);
+    const bank = (CATEGORY_TOPIC_BANK[currentCategoryId] || [])
+      .filter(Boolean)
+      .filter((bt) => !checkDeletedStoryBlacklist(bt, ''));
     for (const bankTitle of bank) {
       const cleanBankTitle = bankTitle.trim();
       if (attemptedTitlesRef.current.has(cleanBankTitle.toLowerCase())) continue;
@@ -759,7 +764,7 @@ Status: bani`;
     }
 
     // b2. If bank exhausted, query AI story ideas with already-covered points excluded ("do not suggest these")
-    setCheckingProgress(`Scanning 48h ground sources for Category ${currentCategoryId} (excluding published points)...`);
+    setCheckingProgress(`Searching live rotating sources for Category ${currentCategoryId} (excluding published points)...`);
     try {
       const coveredPointsExclusion = getAlreadyCoveredPointsList(profile.id, currentCategoryId);
       const data = await postJson('/api/ai/story-ideas', {
@@ -808,7 +813,7 @@ Status: bani`;
             pivotedToTitle: freshCand.title,
             reason: check.reason
           });
-          setCheckingProgress(`✓ 48h Ground source verified: "${freshCand.title}"`);
+          setCheckingProgress(`✓ Fresh live topic verified: "${freshCand.title}"`);
           if (stage === 'initial') {
             void generateStory(freshCand, '');
           } else {
@@ -830,15 +835,27 @@ Status: bani`;
         }
       }
     } catch {
-      // Search failed or timed out — move on to next lens / next category
+      // Search failed or timed out — move on to next category
     }
 
-    // c. Next research lens: try next topic angle
-    // d. Next category in auto-rotate order
-    const nextCatId = (currentCategoryId % 10) + 1;
+    // c. Next category in profile.rotationCategoryIds (skip empty banks like Cat 8 & 10)
+    const rotationOrder = Array.isArray(profile.rotationCategoryIds) && profile.rotationCategoryIds.length > 0
+      ? profile.rotationCategoryIds
+      : [1, 2, 3, 4, 5, 6, 7];
+    const currentIdx = rotationOrder.indexOf(currentCategoryId);
+    let nextCatId = rotationOrder[(currentIdx + 1) % rotationOrder.length];
+    for (let offset = 1; offset <= rotationOrder.length; offset++) {
+      const candidateCat = rotationOrder[(currentIdx + offset) % rotationOrder.length];
+      if (candidateCat !== category.id && (CATEGORY_TOPIC_BANK[candidateCat] || []).filter((bt) => bt && !checkDeletedStoryBlacklist(bt, '')).length > 0) {
+        nextCatId = candidateCat;
+        break;
+      }
+    }
     if (nextCatId !== category.id) {
       setCheckingProgress(`Auto-rotating to next category in order (Category ${nextCatId})...`);
-      const nextBank = (CATEGORY_TOPIC_BANK[nextCatId] || []).filter(Boolean);
+      const nextBank = (CATEGORY_TOPIC_BANK[nextCatId] || [])
+        .filter(Boolean)
+        .filter((bt) => !checkDeletedStoryBlacklist(bt, ''));
       for (const nextBankTitle of nextBank) {
         const clean = nextBankTitle.trim();
         if (attemptedTitlesRef.current.has(clean.toLowerCase())) continue;
@@ -880,7 +897,7 @@ Status: bani`;
     }
 
     // If completely exhausted all categories without finding anything:
-    setExhaustedReport(`Checked topics in Category ${category.id} (bank + 48h search) and Category ${nextCatId}. Tamam attempted candidates library duplicates nikle.`);
+    setExhaustedReport(`Checked topics in Category ${category.id} (bank + live search) and Category ${nextCatId}. Tamam attempted candidates library duplicates nikle.`);
     setPhase('idea-input');
   }
 
@@ -1122,7 +1139,7 @@ Rules:
     try {
       let reply = '';
       let chatFailure: any = null;
-      for (const model of ['gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']) {
+      for (const model of ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-helium', 'gemini-3.8-flash']) {
         try {
           const data = await postJson('/api/ai/chat', {
             messages: nextMessages,
@@ -1378,7 +1395,7 @@ Rules:
                   Duplicate Mila — Auto-Searching Fresh Topic...
                 </h4>
                 <p className="text-xs text-cyan-200/90 leading-relaxed">
-                  Pehle se cover shuda topic ko bypass karke hamara AI Engine foran category bank aur 48h ground sources se naya verified non-duplicate topic search kar raha hai. Flow yahin rukega nahi!
+                  Pehle se cover shuda topic ko bypass karke hamara AI Engine foran category bank aur live rotating sources se naya verified non-duplicate topic search kar raha hai. Flow yahin rukega nahi!
                 </p>
               </div>
               <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400 font-mono">
@@ -1414,7 +1431,7 @@ Rules:
                 </div>
                 <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-slate-950/50 border border-slate-800">
                   <Sparkles className="w-4 h-4 text-amber-400" />
-                  <span className="text-slate-300">Zero-Halt Defense: duplicate hone par automatically agla point/topic/lens rotate hoga</span>
+                  <span className="text-slate-300">Zero-Halt Defense: duplicate hone par automatically agla point/topic/pattern rotate hoga</span>
                 </div>
               </div>
             </div>
@@ -1475,15 +1492,6 @@ Rules:
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowGroundModal(true)}
-                    className="px-2.5 py-1.5 rounded-lg bg-cyan-950/80 border border-cyan-500/50 text-[11px] font-bold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
-                    title="Inspect or customize 48-Hour Ground Search Criteria & Websites"
-                  >
-                    <Globe className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>48h Ground Criteria (10+ Sites)</span>
-                  </button>
                   <button
                     onClick={() => { setPhase('idea-input'); setIdeasError(''); }}
                     className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-200 hover:bg-slate-700 flex items-center gap-1.5 cursor-pointer"
@@ -1882,12 +1890,6 @@ Rules:
           </div>
         </div>
       </div>
-      {showGroundModal && (
-        <GroundLevelSearchDashboard
-          isOpen={showGroundModal}
-          onClose={() => setShowGroundModal(false)}
-        />
-      )}
     </div>,
     document.body
   );

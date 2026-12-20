@@ -1,7 +1,7 @@
 {
-  "lastUpdated": "2026-12-01T17:03:48.299Z",
+  "lastUpdated": "2026-12-20T14:49:48.912Z",
   "lastVerification": {
-    "verifiedAt": "2026-12-01T17:03:48.294Z",
+    "verifiedAt": "2026-12-20T14:49:48.891Z",
     "overallPassed": true,
     "overallStatus": "VERIFIED",
     "stages": [
@@ -37,7 +37,7 @@
         "stageName": "Execution Pattern & Defect Analysis",
         "passed": true,
         "status": "passed",
-        "summary": "Analyzed 10 execution logs (50% err, 100% pattern diversity).",
+        "summary": "Analyzed 17 execution logs (29% err, 100% pattern diversity).",
         "findingsCount": 0,
         "details": [
           "No execution defects or rotation anomalies detected."
@@ -96,6 +96,33 @@
   },
   "orchestrationRuns": [
     {
+      "id": "orch-1797778188909-lpk6",
+      "timestamp": "2026-12-20T14:49:48.909Z",
+      "domainFilter": "trend_analysis",
+      "topic": "Windows 11 Memory Compression & Startup Optimization",
+      "channelId": "itcafeteria",
+      "categoryId": 4,
+      "overallStatus": "VERIFIED",
+      "skillsExecuted": 5,
+      "durationMs": 19,
+      "stages": [
+        {
+          "domainId": "trend_analysis",
+          "domainLabel": "1. Trend Analysis",
+          "skills": [
+            "social-media trend-search",
+            "topic-tracker",
+            "seo-keyword-research",
+            "youtube-outlier-topic-research",
+            "youtube-audience-retention-radar"
+          ],
+          "status": "passed",
+          "summary": "Next Pattern #8/10 (Cybersecurity, Scam Alerts & Privacy Shield) • 7 research runs • 12 seen topics guarded."
+        }
+      ],
+      "healedActions": []
+    },
+    {
       "id": "orch-1796144628299-ayu8",
       "timestamp": "2026-12-01T17:03:48.299Z",
       "domainFilter": "all",
@@ -115,7 +142,7 @@
             "seo-keyword-research"
           ],
           "status": "passed",
-          "summary": "48h recency window & 10+ authority sources active for \"Windows 11 Memory Compression & Startup Optimization\"."
+          "summary": "10-pattern rotating live topic research active for \"Windows 11 Memory Compression & Startup Optimization\"."
         },
         {
           "domainId": "copywriting_scriptwriting",
@@ -185,7 +212,7 @@
             "seo-keyword-research"
           ],
           "status": "passed",
-          "summary": "48h recency window & 10+ authority sources active for \"Windows 11 Memory Compression & Startup Optimization\"."
+          "summary": "10-pattern rotating live topic research active for \"Windows 11 Memory Compression & Startup Optimization\"."
         },
         {
           "domainId": "copywriting_scriptwriting",
@@ -255,7 +282,7 @@
             "seo-keyword-research"
           ],
           "status": "passed",
-          "summary": "48h recency window & 10+ authority sources active for \"Windows 11 Memory Compression & Startup Optimization\"."
+          "summary": "10-pattern rotating live topic research active for \"Windows 11 Memory Compression & Startup Optimization\"."
         },
         {
           "domainId": "copywriting_scriptwriting",

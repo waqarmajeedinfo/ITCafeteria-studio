@@ -73,7 +73,8 @@ export interface TopicCard {
   hook: string;
   categoryId: number;
   aspectRatio: '9:16' | '16:9';
-  lens: 'Lens 1: New Updates' | 'Lens 2: Questions & Problems' | 'Lens 3: Competitor Gap' | 'Lens 4: Category Functionality';
+  lens?: string;
+  researchPattern?: string;
   whyNow: string;
   angle: string;
   keyPoints: string[];
@@ -106,30 +107,6 @@ export interface CompetitorItem {
     videoId?: string;
     toolsMentioned?: string[];
   }>;
-}
-
-export interface LensSourceConfig {
-  name: string;
-  url?: string;
-  category?: string;
-  notes?: string;
-  focus?: string;
-  id?: string;
-  enabled?: boolean;
-}
-
-export interface ProfileResearchSettings {
-  lens1WindowHours: number; // default: 48
-  lens2WindowDays: number; // default: 90
-  lens3WindowDays: number; // default: 7
-  lens4WindowDays: number; // default: 30
-  warnCrossChannelDuplicate: boolean; // default: false
-  sourcesByLens: {
-    lens1: LensSourceConfig[];
-    lens2: LensSourceConfig[];
-    lens3: LensSourceConfig[];
-    lens4: LensSourceConfig[];
-  };
 }
 
 // 58 catalog stories pre-analyzed covered points for IT Cafeteria (specific secrets/tricks/steps — never plain tool names)
@@ -192,104 +169,6 @@ export const IT_CAFETERIA_CATALOG_COVERED_POINTS: Record<number, string[]> = {
   56: ["YouTube secret URL parameters: exact timestamp sharing and loop toggle", "Clean distraction-free full-screen embeds", "Keyboard timeline navigation shortcuts: J, K, L, M, and F"],
   57: ["Telegram scheduled messages and silent sending without notification sound", "Sending uncompressed original files up to 2GB in size", "Setting up anonymous custom public usernames"],
   58: ["Google Maps offline city map downloads for internet-free navigation", "Measuring straight-line distance between geographic pins", "Saving exact vehicle parking locations and timeline history"]
-};
-
-// Default niche-specific sources for research lenses
-export const DEFAULT_RESEARCH_SOURCES: Record<string, ProfileResearchSettings['sourcesByLens']> = {
-  itcafeteria: {
-    lens1: [
-      { name: 'TechCrunch', url: 'https://techcrunch.com', category: 'Tech News' },
-      { name: 'The Verge', url: 'https://www.theverge.com', category: 'Tech & Gadgets' },
-      { name: 'Ars Technica', url: 'https://arstechnica.com', category: 'Deep Tech' },
-      { name: 'BleepingComputer', url: 'https://www.bleepingcomputer.com', category: 'Windows & Security' },
-      { name: 'Windows Central', url: 'https://www.windowscentral.com', category: 'Windows & PC' },
-      { name: '9to5Google', url: 'https://9to5google.com', category: 'Google & Android' },
-      { name: 'Android Authority', url: 'https://www.androidauthority.com', category: 'Android & Apps' },
-      { name: 'ProPakistani Tech', url: 'https://propakistani.pk/category/tech-and-telecom/', category: 'Pakistan Tech' },
-      { name: 'Google Official Blog', url: 'https://blog.google', category: 'Official Releases' },
-      { name: 'Microsoft Official Blog', url: 'https://blogs.microsoft.com', category: 'Official Releases' },
-      { name: 'OpenAI Newsroom', url: 'https://openai.com/news/', category: 'Official Releases' },
-      { name: 'Meta Newsroom', url: 'https://about.fb.com/news/', category: 'Official Releases' },
-      { name: 'Product Hunt', url: 'https://www.producthunt.com', category: 'Product Launches' },
-      { name: 'Hugging Face', url: 'https://huggingface.co', category: 'Open Source AI' }
-    ],
-    lens2: [
-      { name: 'Reddit r/techsupport', url: 'https://reddit.com/r/techsupport', category: 'PC Troubles' },
-      { name: 'Reddit r/Windows11', url: 'https://reddit.com/r/Windows11', category: 'Windows Bugs' },
-      { name: 'Reddit r/whatsapp', url: 'https://reddit.com/r/whatsapp', category: 'WhatsApp Issues' },
-      { name: 'Reddit r/ChatGPT', url: 'https://reddit.com/r/ChatGPT', category: 'AI Questions' },
-      { name: 'Reddit r/LocalLLaMA', url: 'https://reddit.com/r/LocalLLaMA', category: 'Open Models' },
-      { name: 'Stack Exchange Super User', url: 'https://superuser.com', category: 'Technical QA' },
-      { name: 'Microsoft Community Forum', url: 'https://answers.microsoft.com', category: 'Official QA' },
-      { name: 'Google Help Community', url: 'https://support.google.com', category: 'Official QA' },
-      { name: 'Quora Tech Topics', url: 'https://www.quora.com/topic/Technology', category: 'Trending Questions' },
-      { name: 'XDA Developers Forum', url: 'https://xdaforums.com', category: 'Phone Tweaks' }
-    ],
-    lens3: [
-      { name: 'Technology Gyan', url: 'https://www.youtube.com/@TechnologyGyan', category: 'Regional Competitor' },
-      { name: 'Technical Guruji', url: 'https://www.youtube.com/@TechnicalGuruji', category: 'Regional Competitor' },
-      { name: 'Trakin Tech', url: 'https://www.youtube.com/@TrakinTech', category: 'Regional Competitor' },
-      { name: 'Beebom', url: 'https://www.youtube.com/@BeebomCo', category: 'Global Tech' },
-      { name: 'Mrwhosetheboss', url: 'https://www.youtube.com/@mrwhosetheboss', category: 'Aspirational Global' },
-      { name: 'Fireship', url: 'https://www.youtube.com/@Fireship', category: 'Fast Paced Tech' }
-    ],
-    lens4: [
-      { name: '16 Secrets Apps Release Notes', focus: 'WhatsApp, Chrome, Maps, Gmail, Drive, Play Store, YouTube, Instagram, Facebook, TikTok, Telegram, Windows, ChatGPT, Gemini, CapCut, Google' },
-      { name: 'Power Automate & Desktop Flows', focus: 'Web scraping, email workflows, clean Excel output, auto reporting' },
-      { name: 'PC & Windows Hidden System Tools', focus: 'CMD, PowerShell, Registry hacks, performance optimization' },
-      { name: 'YouTube Automation Chapters', focus: 'Faceless channels, title engineering, B-Roll synthesis' }
-    ]
-  },
-  beautyhub: {
-    lens1: [
-      { name: 'Allure Beauty News', url: 'https://www.allure.com', category: 'Beauty News' },
-      { name: 'Byrdie Beauty', url: 'https://www.byrdie.com', category: 'Skincare & Hair' },
-      { name: 'Vogue Beauty', url: 'https://www.vogue.com/beauty', category: 'Trends' },
-      { name: 'Cosmopolitan Beauty', url: 'https://www.cosmopolitan.com/style-beauty/', category: 'Grooming' },
-      { name: 'InStyle Beauty', url: 'https://www.instyle.com/beauty', category: 'Celebrity Looks' },
-      { name: 'Dermatology Times', url: 'https://www.dermatologytimes.com', category: 'Ingredient Science' }
-    ],
-    lens2: [
-      { name: 'Reddit r/SkincareAddiction', url: 'https://reddit.com/r/SkincareAddiction', category: 'Skin Problems' },
-      { name: 'Reddit r/MakeupAddiction', url: 'https://reddit.com/r/MakeupAddiction', category: 'Makeup Help' },
-      { name: 'Reddit r/HaircareScience', url: 'https://reddit.com/r/HaircareScience', category: 'Hair Damage' },
-      { name: 'Quora Skincare & Beauty', url: 'https://www.quora.com/topic/Skin-Care', category: 'Common Questions' }
-    ],
-    lens3: [
-      { name: 'Smitha Deepak', url: 'https://www.youtube.com/@SmithaDeepak', category: 'Makeup Tutorials' },
-      { name: 'Hyram', url: 'https://www.youtube.com/@Hyram', category: 'Skincare Specialist' },
-      { name: 'Brad Mondo', url: 'https://www.youtube.com/@BradMondo', category: 'Haircare' },
-      { name: 'Jovita George', url: 'https://www.youtube.com/@mrjovitageorge', category: 'South Asian Beauty' }
-    ],
-    lens4: [
-      { name: 'Daily Skincare Secrets', focus: 'Sunscreen myths, niacinamide vs vitamin C, barrier repair' },
-      { name: 'Budget Makeup Hacks', focus: 'Flawless base without cakey look, lipstick hacks, eyeliner tricks' },
-      { name: 'Natural Hair Routines', focus: 'Heatless curls, hair fall control, split end prevention' }
-    ]
-  },
-  digitalchefelite: {
-    lens1: [
-      { name: 'Eater', url: 'https://www.eater.com', category: 'Food News' },
-      { name: 'Food & Wine', url: 'https://www.foodandwine.com', category: 'Culinary Trends' },
-      { name: 'Bon Appetit', url: 'https://www.bonappetit.com', category: 'Kitchen Tips' },
-      { name: 'Serious Eats', url: 'https://www.seriouseats.com', category: 'Food Science' }
-    ],
-    lens2: [
-      { name: 'Reddit r/Cooking', url: 'https://reddit.com/r/Cooking', category: 'Kitchen Troubles' },
-      { name: 'Reddit r/AskCulinary', url: 'https://reddit.com/r/AskCulinary', category: 'Chef QA' },
-      { name: 'Reddit r/Baking', url: 'https://reddit.com/r/Baking', category: 'Baking Fixes' }
-    ],
-    lens3: [
-      { name: 'Ranveer Brar', url: 'https://www.youtube.com/@RanveerBrar', category: 'Regional Master' },
-      { name: 'Village Food Secrets', url: 'https://www.youtube.com/@VillageFoodSecrets', category: 'Local Giant' },
-      { name: 'Babish Culinary Universe', url: 'https://www.youtube.com/@babishculinaryuniverse', category: 'Aspirational' },
-      { name: 'Gordon Ramsay', url: 'https://www.youtube.com/@gordonramsay', category: 'Global Icon' }
-    ],
-    lens4: [
-      { name: 'Secret Spices & Marinades', focus: 'Biryani aroma secrets, tender meat hacks, crisp frying' },
-      { name: '10-Minute Rapid Meals', focus: 'Office lunch hacks, 3-ingredient sauces, quick breakfasts' }
-    ]
-  }
 };
 
 // Storage Keys
@@ -778,47 +657,6 @@ export function saveProfileCompetitors(channelId: string, competitors: Competito
     localStorage.setItem(key, JSON.stringify(competitors));
   } catch (e) {
     console.error(`Error saving Competitors for ${channelId}:`, e);
-  }
-}
-
-/**
- * Loads Research Settings for a specific profile.
- */
-export function loadProfileResearchSettings(channelId: string): ProfileResearchSettings {
-  const fallbackSources = DEFAULT_RESEARCH_SOURCES[channelId] || DEFAULT_RESEARCH_SOURCES.itcafeteria;
-  const defaultSettings: ProfileResearchSettings = {
-    lens1WindowHours: 48,
-    lens2WindowDays: 90,
-    lens3WindowDays: 7,
-    lens4WindowDays: 30,
-    warnCrossChannelDuplicate: false,
-    sourcesByLens: fallbackSources
-  };
-
-  if (typeof window === 'undefined') return defaultSettings;
-  const key = `${PROFILE_RESEARCH_PREFIX}${channelId}`;
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return { ...defaultSettings, ...parsed };
-    }
-  } catch (e) {
-    console.error(`Error loading research settings for ${channelId}:`, e);
-  }
-  return defaultSettings;
-}
-
-/**
- * Saves Research Settings for a specific profile.
- */
-export function saveProfileResearchSettings(channelId: string, settings: ProfileResearchSettings): void {
-  if (typeof window === 'undefined') return;
-  const key = `${PROFILE_RESEARCH_PREFIX}${channelId}`;
-  try {
-    localStorage.setItem(key, JSON.stringify(settings));
-  } catch (e) {
-    console.error(`Error saving research settings for ${channelId}:`, e);
   }
 }
 

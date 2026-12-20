@@ -416,7 +416,7 @@ export const AutopilotPipelineDiagram: React.FC<{ title?: string }> = ({
         <div>
           <h3 className="text-sm font-semibold text-white">{title}</h3>
           <p className="text-xs text-slate-400">
-            48h Ground Search → Zero-Duplicate Radar → @WM25-X Continuity Lock → 6 PM Slot
+            Live Topic Radar → Zero-Duplicate Guard → @WM25-X Continuity Lock → 6 PM Slot
           </p>
         </div>
         <span className="text-[11px] font-mono text-emerald-400">
@@ -444,16 +444,16 @@ export const AutopilotPipelineDiagram: React.FC<{ title?: string }> = ({
             className="animate-energy-flow-fast"
           />
 
-          {/* Stage 1: Trend & 48h Search */}
+          {/* Stage 1: Live Topic Radar */}
           <g transform="translate(20, 32)">
             <rect width="175" height="76" rx="14" fill="#0f172a" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="1.5" />
             <circle cx="24" cy="38" r="11" fill="none" stroke="#38bdf8" strokeDasharray="5 3" className="animate-orbit-spin" />
             <circle cx="24" cy="38" r="4" fill="#38bdf8" className="animate-beacon-pulse" />
             <text x="44" y="34" fill="#e0f2fe" fontSize="11.5" fontWeight="700">
-              48h Ground Search
+              Live Topic Radar
             </text>
             <text x="44" y="51" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-              10+ Tech Sources
+              10 Rotating Patterns
             </text>
           </g>
 

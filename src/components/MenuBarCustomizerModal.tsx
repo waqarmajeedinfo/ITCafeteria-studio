@@ -57,7 +57,6 @@ export interface ButtonLabelsConfig {
   topicBank: string;
   goLive: string;
   agentManagement: string;
-  search48h: string;
   aiMemory: string;
   editBanner: string;
   theme: string;
@@ -74,7 +73,6 @@ export const DEFAULT_BUTTON_LABELS: ButtonLabelsConfig = {
   topicBank: 'Topic Bank',
   goLive: 'Go Live',
   agentManagement: 'Agent Management',
-  search48h: '48h Search',
   aiMemory: 'AI Memory',
   editBanner: 'Edit Banner',
   theme: 'Theme',
@@ -95,7 +93,6 @@ export const BUTTON_LABEL_META: Array<{
   { key: 'topicBank', location: 'Top Bar Left', defaultLabel: 'Topic Bank' },
   { key: 'goLive', location: 'Top Bar Left', defaultLabel: 'Go Live' },
   { key: 'agentManagement', location: 'Top Bar Left', defaultLabel: 'Agent Management' },
-  { key: 'search48h', location: 'Top Bar (Next to Agent Mgmt)', defaultLabel: '48h Search' },
   { key: 'aiMemory', location: 'Top Bar (Next to Agent Mgmt)', defaultLabel: 'AI Memory' },
   { key: 'editBanner', location: 'Top Bar Right', defaultLabel: 'Edit Banner' },
   { key: 'theme', location: 'Top Bar Right', defaultLabel: 'Theme' },

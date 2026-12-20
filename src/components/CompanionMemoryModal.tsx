@@ -267,7 +267,7 @@ export const CompanionMemoryModal: React.FC<CompanionMemoryModalProps> = ({
               <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-lg">
                 <div className="font-semibold text-emerald-300 mb-1">3. Zero Drift / Strict Compliance</div>
                 <p className="text-slate-400">
-                  Aapke rules strict technical constraints ban jate hain—jaise 80vh scroll, 48h search limit, aur admin-only role switches.
+                  Aapke rules strict technical constraints ban jate hain—jaise 80vh scroll, rotating topic research, aur admin-only role switches.
                 </p>
               </div>
             </div>

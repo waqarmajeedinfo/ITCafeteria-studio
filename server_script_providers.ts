@@ -26,7 +26,20 @@ export interface MultiProviderScriptResult<T = any> {
 // Track recently successful provider/model pairs in memory so subsequent requests
 // in 'auto' mode don't burn 30s+ retrying temporarily unavailable models on Render proxies.
 const RECENT_HEALTHY_MODELS = new Map<ConcreteProvider, { model: string; ts: number }>();
+const RECENT_FAILED_MODELS = new Map<string, number>();
 const HEALTHY_CACHE_TTL_MS = 10 * 60 * 1000;
+const FAILED_COOLDOWN_MS = 3 * 60 * 1000;
+
+function isModelInCooldown(provider: ConcreteProvider, model: string): boolean {
+  const key = `${provider}:${model}`;
+  const ts = RECENT_FAILED_MODELS.get(key);
+  if (!ts) return false;
+  if (Date.now() - ts > FAILED_COOLDOWN_MS) {
+    RECENT_FAILED_MODELS.delete(key);
+    return false;
+  }
+  return true;
+}
 
 function getRecentlyHealthyModel(provider: ConcreteProvider): string | null {
   const rec = RECENT_HEALTHY_MODELS.get(provider);
@@ -189,21 +202,20 @@ async function callGeminiModel(
     httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
   });
 
-  const isGemini4 = model.startsWith('gemini-4-');
-  const isGemini31Lite = model === 'gemini-3.1-flash-lite';
+  const isGemini4OrHelium = model.startsWith('gemini-4-') || model === 'gemini-helium';
+  const isLite = model.includes('lite');
   const config: Record<string, any> = {
     responseMimeType: 'application/json',
     maxOutputTokens: maxTokens,
   };
-  if (isGemini4) {
+  if (isGemini4OrHelium) {
+    // Gemini 4 & Helium models use thinkingLevel and omit deprecated temperature
     config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
-  } else if (isGemini31Lite) {
+  } else if (isLite) {
     config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
   } else {
     config.temperature = temperature;
-    if (!model.includes('lite') && !model.startsWith('gemini-3.')) {
-      config.thinkingConfig = { thinkingBudget: 0 };
-    }
+    config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
   }
 
   const promise = ai.models.generateContent({
@@ -400,8 +412,8 @@ export async function generateScriptJsonWithProviders<T = any>(options: {
     autoFailover = true,
     temperature = 0.85,
     maxTokens = 16384,
-    timeoutMs = 15000,
-    maxTotalMs = 38000,
+    timeoutMs = 20000,
+    maxTotalMs = 55000,
     validate,
   } = options;
 
@@ -466,17 +478,26 @@ export async function generateScriptJsonWithProviders<T = any>(options: {
     }
   }
 
+  // Deprioritize models currently in 503/timeout cooldown so fast healthy models always run first
+  const activeQueue = [
+    ...queue.filter((item) => !isModelInCooldown(item.provider, item.model)),
+    ...queue.filter((item) => isModelInCooldown(item.provider, item.model)),
+  ];
+
   const attempts: ScriptAttemptRecord[] = [];
   let lastErr: any = null;
   const deadline = Date.now() + maxTotalMs;
 
-  for (let i = 0; i < queue.length; i++) {
+  for (let i = 0; i < activeQueue.length; i++) {
     const remainingMs = deadline - Date.now();
     if (i > 0 && remainingMs < 3500) {
       break;
     }
-    const perAttemptTimeout = Math.min(timeoutMs, Math.max(4000, remainingMs));
-    const { provider, model } = queue[i];
+    const hasBackup = i < activeQueue.length - 1;
+    // Reserve headroom for fast failover so one hanging model never swallows the whole deadline
+    const maxAllowedThisAttempt = hasBackup ? Math.max(8000, remainingMs - 10000) : remainingMs;
+    const perAttemptTimeout = Math.min(timeoutMs, Math.max(4000, maxAllowedThisAttempt));
+    const { provider, model } = activeQueue[i];
     const started = Date.now();
     try {
       let rawText = '';
@@ -499,6 +520,7 @@ export async function generateScriptJsonWithProviders<T = any>(options: {
       }
 
       RECENT_HEALTHY_MODELS.set(provider, { model, ts: Date.now() });
+      RECENT_FAILED_MODELS.delete(`${provider}:${model}`);
 
       attempts.push({
         provider,
@@ -520,6 +542,9 @@ export async function generateScriptJsonWithProviders<T = any>(options: {
     } catch (err: any) {
       lastErr = err;
       const msg = String(err?.message || 'Unknown error').slice(0, 220);
+      if (/timeout|503|429|high demand|overloaded|unavailable/i.test(msg)) {
+        RECENT_FAILED_MODELS.set(`${provider}:${model}`, Date.now());
+      }
       attempts.push({
         provider,
         model,

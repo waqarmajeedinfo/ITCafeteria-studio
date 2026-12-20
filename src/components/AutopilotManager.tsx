@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { checkDeletedStoryBlacklist } from '../lib/deletedStoryRegistry';
 import {
   Cpu,
   Sparkles,
@@ -60,6 +61,12 @@ import { applyCinematicDirecting } from '../lib/cinematicDirector';
 import { loadSimulatorConfig } from './SimulatorConfigModal';
 import { IT_CAFETERIA_LONG_FORM_TAGS, IT_CAFETERIA_SHORT_FORM_TAGS } from './AgentSimulator';
 import { generateTopicAccurateStoryPackage } from '../lib/storyTopicGenerator';
+import {
+  loadProfileTopicBank,
+  loadProfileLibrary,
+  loadRejectedTopics,
+  checkSmarterDuplicate
+} from '../lib/profileStore';
 import { PHONETIC_UPDATED_EVENT } from '../lib/phoneticDictionaryStore';
 import {
   loadAutopilotConfig,
@@ -161,7 +168,124 @@ const STORAGE_KEYS = {
   ROTATION_STATE: 'itcafeteria_agent_rotation_v1',
   SYNCED_THUMB_PROMPT: 'itcafeteria_synced_thumbnail_prompt',
   AI_DRAFT: 'itcafeteria_latest_ai_draft',
+  USED_TOPICS: 'itcafeteria_autopilot_used_topics',
+  CAT_CURSORS: 'itcafeteria_autopilot_cat_cursors',
 };
+
+function loadAutopilotUsedTopics(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.USED_TOPICS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function recordAutopilotUsedTopic(title: string) {
+  try {
+    const existing = loadAutopilotUsedTopics();
+    const next = [title, ...existing.filter((t) => t.toLowerCase().trim() !== title.toLowerCase().trim())].slice(0, 150);
+    localStorage.setItem(STORAGE_KEYS.USED_TOPICS, JSON.stringify(next));
+  } catch {}
+}
+
+function getAllAutopilotExclusionTitles(currentQueue: AutopilotTask[]): string[] {
+  const published = getAllPublishedVideos().map((v) => v.title);
+  const profileLib = loadProfileLibrary('itcafeteria').map((v) => v.title);
+  const pending = loadPendingQueue().map((p) => p.title);
+  const rejected = loadRejectedTopics('itcafeteria').map((r) => r.title);
+  const queued = currentQueue.map((t) => t.title);
+  const used = loadAutopilotUsedTopics();
+  return [...published, ...profileLib, ...pending, ...rejected, ...queued, ...used];
+}
+
+function pickNextFreshAutopilotTopic(
+  catId: number,
+  catName: string,
+  currentQueue: AutopilotTask[],
+  extraUsed: string[] = []
+): { title: string; sourceSignal: string; evidence: string } {
+  const exclusions = [...getAllAutopilotExclusionTitles(currentQueue), ...extraUsed];
+  const exclusionSet = new Set(exclusions.map((t) => t.toLowerCase().trim()));
+
+  let cursors: Record<string, number> = {};
+  try {
+    cursors = JSON.parse(localStorage.getItem(STORAGE_KEYS.CAT_CURSORS) || '{}');
+  } catch {}
+  const prevCursor = Number(cursors[String(catId)] || 0);
+
+  const bankTopics = loadProfileTopicBank('itcafeteria')
+    .filter((t) => (!t.categoryId || t.categoryId === catId) && t.status !== 'discarded' && t.status !== 'published')
+    .map((t) => ({
+      title: t.title,
+      points: t.keyPoints,
+      sourceSignal: `Profile Topic Bank (Live Research)`,
+      evidence: t.whyNow || 'Unseen topic from live Topic Bank queue.'
+    }));
+
+  const staticBank = (CATEGORY_TOPIC_BANK[catId] || [])
+    .filter((title) => !checkDeletedStoryBlacklist(title, ''))
+    .map((title) => ({
+      title,
+      points: undefined as string[] | undefined,
+      sourceSignal: 'Categorized Reserve Pool',
+      evidence: `Rotated candidate from ${catName} reserve bank.`
+    }));
+
+  const combined = [...bankTopics, ...staticBank];
+  for (let offset = 0; offset < combined.length; offset++) {
+    const idx = (prevCursor + offset) % combined.length;
+    const candidate = combined[idx];
+    const norm = candidate.title.toLowerCase().trim();
+    const dupCheck = checkSmarterDuplicate({
+      title: candidate.title,
+      points: candidate.points,
+      categoryId: catId,
+      channelId: 'itcafeteria'
+    });
+    const isBlockedByDup = dupCheck.verdict === 'exact' || dupCheck.verdict === 'SAME-PROBLEM';
+    const tokenOverlap = exclusions.some((ex) => {
+      const exNorm = ex.toLowerCase().trim();
+      return exNorm === norm || (norm.length > 14 && exNorm.includes(norm));
+    });
+    if (!exclusionSet.has(norm) && !tokenOverlap && !isBlockedByDup) {
+      cursors[String(catId)] = idx + 1;
+      try {
+        localStorage.setItem(STORAGE_KEYS.CAT_CURSORS, JSON.stringify(cursors));
+      } catch {}
+      recordAutopilotUsedTopic(candidate.title);
+      return {
+        title: candidate.title,
+        sourceSignal: candidate.sourceSignal,
+        evidence: candidate.evidence
+      };
+    }
+  }
+
+  // Advance cursor even on fallback so consecutive runs vary focus angle
+  cursors[String(catId)] = prevCursor + 1;
+  try {
+    localStorage.setItem(STORAGE_KEYS.CAT_CURSORS, JSON.stringify(cursors));
+  } catch {}
+
+  const rotatingAngles = [
+    'Hidden Feature Workflow & Time-Saver',
+    'Free Open-Source Automation Blueprint',
+    'Step-by-Step Pro Shortcut Breakdown',
+    'Zero-Cost Daily Productivity Upgrade',
+    'Security & Mistake Prevention Checklist',
+    'Under-the-Radar Tool Comparison'
+  ];
+  const angle = rotatingAngles[prevCursor % rotatingAngles.length];
+  const generatedTitle = `${catName}: ${angle} (#${prevCursor + 1})`;
+  recordAutopilotUsedTopic(generatedTitle);
+  return {
+    title: generatedTitle,
+    sourceSignal: `Rotating Cadence Fallback (${angle})`,
+    evidence: `Auto-rotated to angle #${prevCursor + 1} while waiting for live batch hydration.`
+  };
+}
 
 // Dynamic Categorized Topic Bank for Systematic Channel Rotations
 export const CATEGORY_TOPIC_BANK: Record<number, string[]> = {
@@ -439,7 +563,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
     setEditingChannelId(ch.id);
     setEditChPresenter(ch.presenter || '');
     setEditChNiche(ch.niche || '');
-    setEditChDialect(ch.engineConfig?.dialectTone || 'Lahori Tech');
+    setEditChDialect(ch.engineConfig?.dialectTone || 'lahori_conversational');
     setEditChSceneCount(ch.defaultSceneCount || 10);
     setEditChPriority(ch.engineConfig?.autonomousPriority || 'HIGH');
   };
@@ -453,7 +577,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
       defaultSceneCount: Math.max(5, Math.min(30, Number(editChSceneCount) || 10)),
       engineConfig: {
         ...baseEngine,
-        dialectTone: editChDialect.trim() || baseEngine.dialectTone || 'Lahori Tech',
+        dialectTone: editChDialect.trim() || baseEngine.dialectTone || 'lahori_conversational',
         autonomousPriority: editChPriority
       }
     };
@@ -867,7 +991,9 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
 
       if (duplicateFound) {
         addLog('RADAR', `Duplicate collision detected for "${task.title}". Auto-pivoting: Searching Category Topic Bank for fresh non-duplicate topic...`);
-        const bank = (CATEGORY_TOPIC_BANK[task.categoryId] || []).filter(Boolean);
+        const bank = (CATEGORY_TOPIC_BANK[task.categoryId] || [])
+          .filter(Boolean)
+          .filter((bt) => !checkDeletedStoryBlacklist(bt, ''));
         const freshAlt = bank.find(bt => !PUBLISHED_VIDEOS.some(v => v.title.toLowerCase() === bt.toLowerCase().trim()))
           || `${task.title.replace(/\s*\(Part\s*\d+.*?\)/i, '')} (Part 2: Advanced Pro Sequel)`;
         task.title = freshAlt;
@@ -1088,7 +1214,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
               void executeTaskWorker(nextPending);
             } else {
               // Auto-generate fresh opportunity task from next rotation category!
-              addLog('RADAR', 'Queue clear. Autonomously scheduling next category short in rotation...');
+              addLog('RADAR', 'Queue clear. Autonomously pulling next unseen rotated topic...');
               const profile = CHANNEL_PROFILES.itcafeteria;
               const rotationState = JSON.parse(localStorage.getItem(STORAGE_KEYS.ROTATION_STATE) || '{}');
               const activeRot = rotationState['itcafeteria'] || { tag: '@WM25-1', categoryId: 4 };
@@ -1101,10 +1227,12 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
                 resolvedTag = IT_CAFETERIA_SHORT_FORM_TAGS[0];
               }
 
+              const picked = pickNextFreshAutopilotTopic(category.id, category.name, tasks);
+              const taskId = `task-ap-${Date.now()}`;
               const newTask: AutopilotTask = {
-                id: `task-ap-${Date.now()}`,
+                id: taskId,
                 type: 'AUTO_POST',
-                title: `${category.name}: Top Secret Speedup & Automation Trick`,
+                title: picked.title,
                 category: category.name,
                 categoryId: category.id,
                 characterTag: resolvedTag,
@@ -1113,12 +1241,48 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
                 progress: 0,
                 scheduledSlot: '6:00 PM PKT',
                 scheduledDate: 'Next Slot',
-                sourceSignal: 'Autonomous Category Cadence Loop',
-                evidence: `Auto-generated by rotation engine to preserve daily 6:00 PM upload momentum.`,
+                sourceSignal: picked.sourceSignal,
+                evidence: picked.evidence,
                 createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               };
 
               setTasks((current) => [...current, newTask]);
+
+              // Async upgrade with live server research batch if still queued
+              fetch('/api/topic-research/next-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  channelId: 'itcafeteria',
+                  categoryId: category.id,
+                  categoryName: category.name,
+                  aspectRatio: isLongForm ? '16:9' : '9:16',
+                  excludedTopics: getAllAutopilotExclusionTitles(tasks).slice(0, 60)
+                })
+              })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => {
+                  const firstTopic = Array.isArray(data?.topics) ? data.topics[0] : null;
+                  if (!firstTopic?.title) return;
+                  recordAutopilotUsedTopic(firstTopic.title);
+                  setTasks((curr) =>
+                    curr.map((item) =>
+                      item.id === taskId && item.status === 'queued'
+                        ? {
+                            ...item,
+                            title: firstTopic.title,
+                            sourceSignal: `${data?.patternUsed?.label || 'Live Radar'} • ${firstTopic.sourcePlatform || 'Live Web'}`,
+                            evidence: firstTopic.proof || item.evidence,
+                            storyPackage: createFullAutopilotStoryPackage({
+                              ...item,
+                              title: firstTopic.title
+                            })
+                          }
+                        : item
+                    )
+                  );
+                })
+                .catch(() => {});
             }
           }
           return cadenceSeconds;
@@ -1213,7 +1377,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
   };
 
   const enqueueNewSprint = (count: number) => {
-    addLog('QUEUE', `Adding ${count} autonomous tasks to queue...`);
+    addLog('QUEUE', `Adding ${count} rotated, anti-repeat autonomous tasks to queue...`);
     const newSprintTasks: AutopilotTask[] = [];
     const profile = CHANNEL_PROFILES.itcafeteria;
 
@@ -1230,7 +1394,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
 
     const rotCatIds = profile.rotationCategoryIds && profile.rotationCategoryIds.length > 0
       ? profile.rotationCategoryIds
-      : [4, 2, 1, 5, 3, 6, 7, 9];
+      : [1, 2, 3, 4, 5, 6, 7, 8];
 
     let startCatIdx = rotCatIds.indexOf(currentCatId);
     if (startCatIdx === -1) startCatIdx = 0;
@@ -1238,9 +1402,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
     let startTagIdx = profile.tags.findIndex((t) => t.value === currentTag);
     if (startTagIdx === -1) startTagIdx = 0;
 
-    const publishedTitles = new Set(
-      getAllPublishedVideos().map((v) => v.title.toLowerCase().trim())
-    );
+    const batchTitlesSoFar: string[] = [];
 
     for (let i = 0; i < count; i++) {
       const catIdx = (startCatIdx + i) % rotCatIds.length;
@@ -1251,17 +1413,13 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
         ? IT_CAFETERIA_LONG_FORM_TAGS[i % IT_CAFETERIA_LONG_FORM_TAGS.length]
         : IT_CAFETERIA_SHORT_FORM_TAGS[(startTagIdx + i) % IT_CAFETERIA_SHORT_FORM_TAGS.length];
 
-      // Pick authentic title from CATEGORY_TOPIC_BANK
-      const bank = CATEGORY_TOPIC_BANK[catId] || [];
-      let chosenTitle = bank[i % bank.length] || `${cat.name} Masterclass (Episode ${i + 1})`;
-      if (publishedTitles.has(chosenTitle.toLowerCase().trim())) {
-        chosenTitle = `${chosenTitle} (Part 2: Advanced Pro Trick)`;
-      }
+      const picked = pickNextFreshAutopilotTopic(catId, cat.name, tasks, batchTitlesSoFar);
+      batchTitlesSoFar.push(picked.title);
 
       const newTask: AutopilotTask = {
         id: `sprint-${Date.now()}-${i + 1}`,
         type: 'AUTO_POST',
-        title: chosenTitle,
+        title: picked.title,
         category: cat.name,
         categoryId: cat.id,
         characterTag: tag,
@@ -1270,8 +1428,8 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
         progress: 0,
         scheduledSlot: i % 2 === 0 ? '6:00 PM PKT' : '5:00 PM PKT',
         scheduledDate: `Day ${i + 1}`,
-        sourceSignal: 'Multi-Day Content Sprint Generator',
-        evidence: `Coordinated rotation (${tag} • ${cat.name}) to maintain peak engagement.`,
+        sourceSignal: picked.sourceSignal,
+        evidence: `${picked.evidence} (${tag} • ${cat.name})`,
         createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       newTask.storyPackage = createFullAutopilotStoryPackage(newTask);
@@ -1286,7 +1444,54 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
       return updated;
     });
 
-    addLog('SUCCESS', `${count} Tasks added to background queue.`);
+    addLog('SUCCESS', `${count} unique anti-repeat tasks added to background queue.`);
+
+    // Asynchronously hydrate any still-queued tasks (after index 0) with live multi-source topics
+    const leadCat = profile.categories.find((c) => c.id === rotCatIds[startCatIdx]) || profile.categories[0];
+    fetch('/api/topic-research/next-batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        channelId: 'itcafeteria',
+        categoryId: leadCat.id,
+        categoryName: leadCat.name,
+        aspectRatio: leadCat.defaultRatio === '16:9' ? '16:9' : '9:16',
+        excludedTopics: [...getAllAutopilotExclusionTitles(tasks), ...batchTitlesSoFar].slice(0, 70)
+      })
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const liveTopics: Array<{ title: string; proof?: string; sourcePlatform?: string }> = Array.isArray(data?.topics)
+          ? data.topics
+          : [];
+        if (liveTopics.length === 0) return;
+
+        setTasks((curr) => {
+          let liveCursor = 0;
+          const updated = curr.map((t) => {
+            const isFromSprint = newSprintTasks.some((s) => s.id === t.id);
+            if (!isFromSprint || t.status !== 'queued' || liveCursor >= liveTopics.length) return t;
+            const liveItem = liveTopics[liveCursor++];
+            if (!liveItem?.title) return t;
+            recordAutopilotUsedTopic(liveItem.title);
+            return {
+              ...t,
+              title: liveItem.title,
+              sourceSignal: `${data?.patternUsed?.label || 'Live Radar'} • ${liveItem.sourcePlatform || 'Live Web'}`,
+              evidence: liveItem.proof || t.evidence,
+              storyPackage: createFullAutopilotStoryPackage({
+                ...t,
+                title: liveItem.title
+              })
+            };
+          });
+          try {
+            localStorage.setItem(STORAGE_KEYS.QUEUE, JSON.stringify(updated));
+          } catch {}
+          return updated;
+        });
+      })
+      .catch(() => {});
 
     // If worker is idle, start executing the first task
     setTimeout(() => {
@@ -1397,7 +1602,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
               {isDaemonActive ? 'Autonomous Daemon: ACTIVE' : 'Daemon: PAUSED'}
             </span>
             <span className="text-xs text-slate-400 font-mono">
-              Cadence: {cadenceSeconds}s cycle (Next in: <strong className="text-cyan-400">{countdown}s</strong>)
+              UI Poll Cycle: {cadenceSeconds}s (Next in: <strong className="text-cyan-400">{countdown}s</strong>)
             </span>
           </div>
 
@@ -1830,7 +2035,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
                     Mode: {autopilotConfig.searchStrategy?.toUpperCase() || 'DEEP_GROUNDING'}
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800">
-                    Cadence: {cadenceSeconds}s
+                    UI Poll Cycle: {cadenceSeconds}s
                   </span>
                 </div>
                 <p className="text-slate-400 text-xs">
@@ -2745,7 +2950,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
                           type="button"
                           onClick={() => {
                             setCadenceSeconds(sec);
-                            handleUpdateAutopilotConfig({ cadenceSeconds: sec }, `Cadence: ${sec}s`);
+                            handleUpdateAutopilotConfig({ cadenceSeconds: sec }, `UI Poll Cycle: ${sec}s`);
                           }}
                           className={`py-2 rounded-lg text-xs font-mono font-bold border transition-all cursor-pointer ${
                             cadenceSeconds === sec
@@ -3018,7 +3223,7 @@ export const AutopilotManager: React.FC<AutopilotManagerProps> = ({ onNavigateTa
                           Presenter: <strong className="text-slate-300">{ch.presenter}</strong> • Niche: <strong className="text-slate-300">{ch.niche}</strong>
                         </p>
                         <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[10px] text-slate-400">
-                          <span>Dialect: <strong className="text-indigo-300">{ch.engineConfig?.dialectTone || 'Lahori Tech'}</strong></span>
+                          <span>Dialect: <strong className="text-indigo-300">{ch.engineConfig?.dialectTone || 'lahori_conversational'}</strong></span>
                           <span>Scenes: <strong className="text-cyan-300">{ch.defaultSceneCount || 10}</strong></span>
                         </div>
                       </div>

@@ -65,7 +65,6 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
   const [topics, setTopics] = useState<TopicCard[]>(() => loadProfileTopicBank(channelId));
   const [library, setLibrary] = useState<DynamicPublishedStory[]>(() => loadProfileLibrary(channelId));
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [lensFilter, setLensFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<TopicCard | null>(null);
   const [editingTopic, setEditingTopic] = useState<TopicCard | null>(null);
@@ -80,7 +79,6 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
   const [newHook, setNewHook] = useState('');
   const [newCategoryId, setNewCategoryId] = useState(7);
   const [newAspectRatio, setNewAspectRatio] = useState<'9:16' | '16:9'>('9:16');
-  const [newLens, setNewLens] = useState<TopicCard['lens']>('Lens 4: Category Functionality');
   const [newKeyPointsText, setNewKeyPointsText] = useState('');
   const [newSourceName, setNewSourceName] = useState('');
   const [newSourceUrl, setNewSourceUrl] = useState('');
@@ -112,13 +110,12 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
   // Filter topics
   const filteredTopics = topics.filter(t => {
     const matchStatus = statusFilter === 'all' || t.status === statusFilter;
-    const matchLens = lensFilter === 'all' || t.lens === lensFilter;
     const matchSearch = !searchQuery ||
       t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.hook.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.keyPoints.some(kp => kp.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    return matchStatus && matchLens && matchSearch;
+    return matchStatus && matchSearch;
   }).sort((a, b) => {
     // Sort by score then freshness
     return b.score - a.score;
@@ -196,7 +193,7 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
       hook: newHook.trim() || 'Manual custom hook in Roman Urdu',
       categoryId: newCategoryId,
       aspectRatio: newAspectRatio,
-      lens: newLens,
+      researchPattern: 'Manual Entry',
       whyNow: 'Manually added by channel owner',
       angle: 'Custom creator angle',
       keyPoints: keyPoints.length > 0 ? keyPoints : [newTitle.trim()],
@@ -398,19 +395,6 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
                 {st === 'all' ? `All (${topics.length})` : `${st.replace('_', ' ')} (${topics.filter(t => t.status === st).length})`}
               </button>
             ))}
-
-            {/* Lens Selector */}
-            <select
-              value={lensFilter}
-              onChange={(e) => setLensFilter(e.target.value)}
-              className="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400 ml-1"
-            >
-              <option value="all">All 4 Lenses</option>
-              <option value="Lens 1: New Updates">Lens 1: New Updates (48h)</option>
-              <option value="Lens 2: Questions & Problems">Lens 2: Questions &amp; Problems (90d)</option>
-              <option value="Lens 3: Competitor Gap">Lens 3: Competitor Gap (7d)</option>
-              <option value="Lens 4: Category Functionality">Lens 4: Category Functionality (30d)</option>
-            </select>
           </div>
 
           <div className="flex items-center gap-2 w-full md:w-auto">
@@ -470,7 +454,7 @@ export const TopicBankModal: React.FC<TopicBankModalProps> = ({
                             Score: {topic.score}
                           </span>
                           <span className="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-medium">
-                            {topic.lens}
+                            {topic.researchPattern || `Category ${topic.categoryId}`}
                           </span>
                           <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-mono">
                             Cat {topic.categoryId} • {topic.aspectRatio}

@@ -90,7 +90,6 @@ import {
   DEFAULT_THEME_CONFIG,
   ACCENT_COLORS
 } from './components/ThemeCustomizerModal';
-import { GroundLevelSearchDashboard } from './components/GroundLevelSearchDashboard';
 import { CompanionMemoryModal } from './components/CompanionMemoryModal';
 import { GoLiveCoPilotModal } from './components/GoLiveCoPilotModal';
 import { WcgModal } from './components/WcgModal';
@@ -360,7 +359,6 @@ export default function App() {
   // Menu Bar Customizer Configuration State (WordPress Style Menu Manager)
   const [menuConfig, setMenuConfig] = useState<MenuCustomizerState>(loadMenuConfig);
   const [showMenuCustomizer, setShowMenuCustomizer] = useState(false);
-  const [showGroundCriteriaModal, setShowGroundCriteriaModal] = useState(false);
   const [showCompanionMemoryModal, setShowCompanionMemoryModal] = useState(false);
   const [showLiveCoPilotModal, setShowLiveCoPilotModal] = useState(false);
   const [showTopicBankModal, setShowTopicBankModal] = useState(false);
@@ -965,7 +963,7 @@ export default function App() {
           <div className="absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-slate-950/98 via-slate-950/90 to-transparent px-3 sm:px-6 py-2.5 sm:py-3 border-b border-slate-800/60 backdrop-blur-md">
             <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-start justify-between gap-3">
               
-              {/* Top Left: Phonetic Rules Dictionary, Manage Channels, Topic Bank, Go Live, Agent Management, 48h Search, AI Memory */}
+              {/* Top Left: Phonetic Rules Dictionary, Manage Channels, Topic Bank, Go Live, Agent Management, AI Memory */}
               <div className="flex items-center gap-2 flex-wrap w-full lg:w-auto">
                 {/* 1. Phonetic Rules Dictionary */}
                 <button
@@ -1024,17 +1022,7 @@ export default function App() {
                   <span>{getButtonLabel('agentManagement')}</span>
                 </button>
 
-                {/* 6. 48h Search (Moved next to Agent Management) */}
-                <button
-                  onClick={() => setShowGroundCriteriaModal(true)}
-                  className="h-9 px-3.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-cyan-500/40 hover:border-cyan-400 text-xs sm:text-sm font-medium text-cyan-200 hover:text-white transition-all cursor-pointer backdrop-blur-md shadow-sm flex items-center gap-2 whitespace-nowrap shrink-0"
-                  title="48-Hour Ground-Level Search Criteria & Sources Dashboard"
-                >
-                  <Globe className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span>{getButtonLabel('search48h')}</span>
-                </button>
-
-                {/* 7. AI Memory (Moved next to Agent Management) */}
+                {/* 6. AI Memory (Moved next to Agent Management) */}
                 <button
                   onClick={() => setShowCompanionMemoryModal(true)}
                   className="h-9 px-3.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-purple-500/40 hover:border-purple-400 text-xs sm:text-sm font-medium text-purple-200 hover:text-white transition-all cursor-pointer backdrop-blur-md shadow-sm flex items-center gap-2 whitespace-nowrap shrink-0"
@@ -2058,12 +2046,6 @@ export default function App() {
           setMenuConfig(DEFAULT_MENU_STATE);
           localStorage.removeItem('itcafeteria_menu_customizer_config');
         }}
-      />
-
-      {/* 48-Hour Ground-Level Search Criteria & Sources Dashboard Modal */}
-      <GroundLevelSearchDashboard
-        isOpen={showGroundCriteriaModal}
-        onClose={() => setShowGroundCriteriaModal(false)}
       />
 
       {/* AI Companion Persistent Memory Engine Modal */}

@@ -73,7 +73,7 @@
       "aspect_ratio": "9:16",
       "story_angle": "Explain what a new AI or smart-tech development means for an ordinary Pakistani viewer and what they can do with it today.",
       "topic_sources": [
-        "last 48h news",
+        "latest official updates",
         "official product blogs",
         "reputable tech sites"
       ],
@@ -112,7 +112,7 @@
       "topic_sources": [
         "official feature announcements",
         "tool docs",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: task that normally takes long, done fast",
@@ -149,7 +149,7 @@
       "topic_sources": [
         "official prompting guides",
         "tested techniques",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: same AI, two very different results",
@@ -190,7 +190,7 @@
       "topic_sources": [
         "Microsoft official docs",
         "tested methods",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook",
@@ -227,7 +227,7 @@
       "topic_sources": [
         "official launch posts",
         "reputable reviews",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: what just launched",
@@ -264,7 +264,7 @@
       "topic_sources": [
         "research announcements",
         "reputable science/tech news",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: breakthrough in one sentence",
@@ -306,7 +306,7 @@
       "topic_sources": [
         "official app help pages",
         "tested on current app version",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: teaser of the hidden trick (app name + part number)",
@@ -343,7 +343,7 @@
       "topic_sources": [
         "official platform pages",
         "reputable sources",
-        "last 48h news"
+        "latest official updates"
       ],
       "story_beats": [
         "Hook: the idea in one line",
@@ -423,7 +423,7 @@
       "topic_sources": [
         "user topic",
         "official sources",
-        "last 48h news if relevant"
+        "latest official updates if relevant"
       ],
       "story_beats": "Choose the closest module (1-8) by topic fit and use its story_beats, flow_script_rules and dialogue_tone.",
       "visual_mode": "Inherited from the chosen closest module.",

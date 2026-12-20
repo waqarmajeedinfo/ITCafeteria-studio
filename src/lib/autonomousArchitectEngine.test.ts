@@ -10,11 +10,13 @@ import {
   runMultiStageVerification,
 } from './autonomousArchitectEngine';
 
-test('registers all 16 required agent skills across 5 domains', () => {
+test('registers all 18 required agent skills across 5 domains', () => {
   const expectedIds = [
     'social-media trend-search',
     'topic-tracker',
     'seo-keyword-research',
+    'youtube-outlier-topic-research',
+    'youtube-audience-retention-radar',
     'ai-video-creator',
     'short-video-script-engine',
     'video-story-generator',
@@ -31,7 +33,7 @@ test('registers all 16 required agent skills across 5 domains', () => {
   ];
 
   const actualIds = INTEGRATED_AGENT_SKILLS.map((s) => s.id);
-  assert.equal(actualIds.length, 16);
+  assert.equal(actualIds.length, 18);
   for (const id of expectedIds) {
     assert.ok(actualIds.includes(id), `Missing integrated skill: ${id}`);
   }
@@ -179,7 +181,7 @@ test('runMultiStageVerification produces 5 stages and builds n8n/app blueprints'
 
   const n8n = buildN8nAutomationWorkflow('https://studio.onrender.com');
   assert.equal(n8n.nodes.length, 5);
-  assert.equal(n8n.meta.skillsIncluded.length, 16);
+  assert.equal(n8n.meta.skillsIncluded.length, 18);
 
   const bp = buildWebAppBlueprint({ targetType: 'ai-agent', projectName: 'IT Cafeteria Agent' });
   assert.equal(bp.targetType, 'ai-agent');

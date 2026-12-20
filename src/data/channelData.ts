@@ -776,7 +776,7 @@ export const CHANNEL_PROFILES: Record<"itcafeteria" | "beautyhub", ChannelProfil
       },
       7: {
         title: "Secrets Rule",
-        instructions: "IT Cafeteria Script Rule (Cat 7 — Secrets Series): Ongoing part-by-part series covering hidden, unadvertised settings in 16 daily-used apps (WhatsApp, Chrome, Maps, Gmail, Drive, Play Store, YouTube, Instagram, Facebook, TikTok, Telegram, Windows, ChatGPT, Gemini, CapCut). Structure: 1) \"99% log yeh feature nahi jantey\" teaser hook with app name (0-10s), 2) Screen proof of hidden button/gesture, 3) Secret Hack #1 step-by-step activation, 4) Instant privacy or productivity benefit, 5) Secret Hack #2 / bonus setting, 6) Live before/after demo, 7) Common mistake when using this app, 8) Practical privacy/security tip, 9) Recap in 5 seconds, 10) Comment which app secret you want next CTA. Macro phone/app screen capture with highlighted touches and arrows.",
+        instructions: "IT Cafeteria Script Rule (Cat 7 — Secrets Series): Ongoing part-by-part series covering hidden, unadvertised settings in 16 daily-used apps (WhatsApp, Chrome, Maps, Gmail, Drive, Play Store, YouTube, Instagram, Facebook, TikTok, Telegram, Windows, ChatGPT, Gemini, CapCut, Google). Structure: 1) \"99% log yeh feature nahi jantey\" teaser hook with app name (0-10s), 2) Screen proof of hidden button/gesture, 3) Secret Hack #1 step-by-step activation, 4) Instant privacy or productivity benefit, 5) Secret Hack #2 / bonus setting, 6) Live before/after demo, 7) Common mistake when using this app, 8) Practical privacy/security tip, 9) Recap in 5 seconds, 10) Comment which app secret you want next CTA. Macro phone/app screen capture with highlighted touches and arrows.",
         defaultRatio: "9:16"
       },
       8: {
@@ -791,7 +791,7 @@ export const CHANNEL_PROFILES: Record<"itcafeteria" | "beautyhub", ChannelProfil
       },
       10: {
         title: "Custom Search Rule",
-        instructions: "IT Cafeteria Script Rule (Cat 10 — Custom Search): Dynamic topic supplied directly by user or real-time 48h search grounding, outside regular rotation. Structure: 1) Urgent breaking topic hook (0-10s), 2) Source-grounded fact check, 3) Core controversy or technical question answered, 4) Step-by-step verified instructions, 5) Official source citation (Google, Microsoft, OpenAI), 6) Live test proof, 7) Important caveats or regional restrictions, 8) Practical user takeaway, 9) Rapid summary, 10) Discussion question CTA. Grounded search snippets, verified source highlights, flexible dynamic camera setup.",
+        instructions: "IT Cafeteria Script Rule (Cat 10 — Custom Search): Dynamic topic supplied directly by user or live category-specific web research, outside regular rotation. Structure: 1) Urgent breaking topic hook (0-10s), 2) Source-grounded fact check, 3) Core controversy or technical question answered, 4) Step-by-step verified instructions, 5) Official source citation (Google, Microsoft, OpenAI), 6) Live test proof, 7) Important caveats or regional restrictions, 8) Practical user takeaway, 9) Rapid summary, 10) Discussion question CTA. Grounded search snippets, verified source highlights, flexible dynamic camera setup.",
         defaultRatio: "9:16"
       }
     }

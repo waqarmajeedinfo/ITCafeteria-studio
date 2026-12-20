@@ -15,7 +15,9 @@ import {
   Terminal,
   Sparkles,
   ExternalLink,
+  Plug,
 } from 'lucide-react';
+import { YouTubePluginsPanel } from './YouTubePluginsPanel';
 import {
   INTEGRATED_AGENT_SKILLS,
   SKILL_DOMAIN_LABELS,
@@ -29,7 +31,7 @@ interface AutonomousArchitectStudioProps {
   onNavigateTab?: (tab: string) => void;
 }
 
-type StudioSubTab = 'skills' | 'verification' | 'patterns' | 'builder_n8n';
+type StudioSubTab = 'skills' | 'youtube_plugins' | 'verification' | 'patterns' | 'builder_n8n';
 
 interface OrchestrationRunSummary {
   id: string;
@@ -400,7 +402,7 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
               </h2>
             </div>
             <p className="text-xs text-slate-400">
-              16 skills across 5 domains ·{' '}
+              {allSkills.length} skills across 5 domains ·{' '}
               <span className="font-mono text-slate-300">
                 GitHub: {statusData?.pipelineEnv.githubConfigured ? statusData.pipelineEnv.githubRepo : 'Local Mirror'}
               </span>{' '}
@@ -497,6 +499,7 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
           {(
             [
               { id: 'skills', label: '16 Integrated Skills', icon: <Sparkles className="w-3.5 h-3.5" /> },
+              { id: 'youtube_plugins', label: 'YouTube Plugins & Live Hub', icon: <Plug className="w-3.5 h-3.5" /> },
               { id: 'verification', label: 'Multi-Stage Verification', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
               { id: 'patterns', label: 'Execution Patterns & Auto-Improve', icon: <Activity className="w-3.5 h-3.5" /> },
               { id: 'builder_n8n', label: 'Web Scraper, Blueprints & n8n', icon: <Code2 className="w-3.5 h-3.5" /> },
@@ -636,7 +639,7 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
             </div>
           )}
 
-          {/* 16 Skills Table */}
+          {/* Skills Table */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1136,6 +1139,8 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
           </div>
         </div>
       )}
+
+      {subTab === 'youtube_plugins' && <YouTubePluginsPanel />}
     </div>
   );
 };

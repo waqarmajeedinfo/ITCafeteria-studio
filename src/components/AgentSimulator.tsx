@@ -15,7 +15,6 @@ import {
   Globe,
   Radio
 } from 'lucide-react';
-import { GroundLevelSearchDashboard } from './GroundLevelSearchDashboard';
 import { CHANNEL_PROFILES, type ChannelProfile } from '../data/channelData';
 import {
   AgentFlowScreen,
@@ -187,7 +186,6 @@ export const AgentSimulator: React.FC = () => {
   });
   const [showSearchStrategyMenu, setShowSearchStrategyMenu] = useState(false);
   const [showPriorityModal, setShowPriorityModal] = useState(false);
-  const [showGroundCriteriaModal, setShowGroundCriteriaModal] = useState(false);
   const [savedTopicOffers, setSavedTopicOffers] = useState<TopicCard[] | null>(null);
   const [newResourceInput, setNewResourceInput] = useState('');
   const [newResourceTitle, setNewResourceTitle] = useState('');
@@ -845,7 +843,7 @@ export const AgentSimulator: React.FC = () => {
             )}
           </div>
 
-          {/* Integrated 4-Lens Topic Research & Topic Bank Panel */}
+          {/* Integrated Rotating Topic Research & Topic Bank Panel */}
           <TopicResearchPanel
             channelId={draftChannel}
             channelName={draftProfile.name}
@@ -1337,14 +1335,6 @@ export const AgentSimulator: React.FC = () => {
         </div>
       )}
 
-      {/* 48-Hour Ground-Level Search Criteria & Sources Dashboard Modal */}
-      {showGroundCriteriaModal && (
-        <GroundLevelSearchDashboard
-          isOpen={showGroundCriteriaModal}
-          onClose={() => setShowGroundCriteriaModal(false)}
-        />
-      )}
-
       {/* Trigger Saved Topics Offer Modal */}
       {savedTopicOffers && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain animate-in fade-in">
@@ -1356,7 +1346,7 @@ export const AgentSimulator: React.FC = () => {
                   Topic Bank: Saved Topics Available!
                 </h4>
                 <p className="text-xs text-slate-400">
-                  Topic Bank mein is category ke {savedTopicOffers.length} saved topics pehle se maujood hain. Naya search chalane ke bajaye in mein se select karein ya naya 4-lens search karein:
+                  Topic Bank mein is category ke {savedTopicOffers.length} saved topics pehle se maujood hain. Naya search chalane ke bajaye in mein se select karein ya naya rotating search karein:
                 </p>
               </div>
               <button onClick={() => setSavedTopicOffers(null)} className="text-slate-400 hover:text-white">
@@ -1376,7 +1366,7 @@ export const AgentSimulator: React.FC = () => {
                         Score: {offer.score}
                       </span>
                       <span className="text-[10px] text-slate-400 font-medium">
-                        {offer.lens}
+                        {offer.researchPattern || `Cat ${offer.categoryId}`}
                       </span>
                     </div>
                     <strong className="text-white text-xs block">{offer.title}</strong>
@@ -1420,7 +1410,7 @@ export const AgentSimulator: React.FC = () => {
                 className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 hover:text-cyan-200 border border-cyan-500/40 text-xs font-bold cursor-pointer flex items-center gap-1.5"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Naya 4-Lens Search Chalayein</span>
+                <span>Naya Rotating Search Chalayein</span>
               </button>
             </div>
           </div>

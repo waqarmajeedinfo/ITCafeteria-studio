@@ -56,16 +56,16 @@ function buildArchitectCoreFunctions(now: string): AgentFunctionRecord[] {
     {
       id: 'fn-architect-orchestrator',
       actionKey: 'ARCHITECT_SKILL_ORCHESTRATOR',
-      name: 'Autonomous YouTube & Business Architect (16 Skills)',
+      name: 'Autonomous YouTube & Business Architect (18 Skills)',
       category: 'Autonomous Architect',
-      description: 'Orchestrates all 16 skills across Trend Analysis, Copywriting, Content Generation, Web/App Development, and Autonomous Improvement.',
+      description: 'Orchestrates all 18 skills across Trend Analysis & Topic Discovery, Copywriting, Content Generation, Web/App Development, and Autonomous Improvement.',
       endpoint: '/api/architect/orchestrate',
       method: 'POST',
       schedule: 'On Demand + Pipeline Hook',
       triggerType: '5-Domain Orchestrator',
       enabled: true,
       status: 'active',
-      instructions: 'Run trend-search, topic-tracker, seo-keyword-research, script-engine, story-generator, web/n8n checks, and 5-stage verification.',
+      instructions: 'Run trend-search, topic-tracker, seo-keyword-research, youtube-outlier-topic-research, youtube-audience-retention-radar, script-engine, story-generator, web/n8n checks, and 5-stage verification.',
       payloadTemplate: JSON.stringify({ topic: 'Windows 11 Memory Optimization', categoryId: 4, channelId: 'itcafeteria' }, null, 2),
       runCount: 1,
       successCount: 1,
@@ -73,7 +73,7 @@ function buildArchitectCoreFunctions(now: string): AgentFunctionRecord[] {
       lastRunAt: now,
       lastDurationMs: 28,
       lastStatusCode: 200,
-      lastResult: '16 integrated skills wired across 5 pipeline domains.',
+      lastResult: '18 integrated skills wired across 5 pipeline domains.',
       isSystemCore: true,
       createdAt: now,
       updatedAt: now,
@@ -124,6 +124,56 @@ function buildArchitectCoreFunctions(now: string): AgentFunctionRecord[] {
       lastDurationMs: 11,
       lastStatusCode: 200,
       lastResult: 'Execution pattern monitor active.',
+      isSystemCore: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'fn-youtube-outlier-radar',
+      actionKey: 'YOUTUBE_OUTLIER_TOPIC_FINDER',
+      name: 'YouTube Outlier & Competitor Breakout Topic Finder',
+      category: 'Topic Research',
+      description: 'Scans live YouTube Competitor RSS feeds, YouTube Search Autocomplete, and GitHub/HN breakouts for untapped high-CTR outlier topics.',
+      endpoint: '/api/topic-research/outlier-scan',
+      method: 'POST',
+      schedule: 'On Demand + Pre-Sprint',
+      triggerType: 'YouTube Growth Skill',
+      enabled: true,
+      status: 'active',
+      instructions: 'Harvest live competitor RSS uploads and YouTube Suggest surges while blocking seen & published titles.',
+      payloadTemplate: JSON.stringify({ channelId: 'itcafeteria', categoryId: 7, aspectRatio: '9:16' }, null, 2),
+      runCount: 1,
+      successCount: 1,
+      errorCount: 0,
+      lastRunAt: now,
+      lastDurationMs: 420,
+      lastStatusCode: 200,
+      lastResult: 'YouTube outlier topic finder wired and ready.',
+      isSystemCore: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: 'fn-rotating-topic-explorer',
+      actionKey: 'YOUTUBE_RETENTION_TOPIC_RADAR',
+      name: 'YouTube Retention & 10-Pattern Topic Radar',
+      category: 'Topic Research',
+      description: 'Cycles through 10 distinct topic discovery patterns with persistent anti-repetition memory so searches never loop on the same 5-6 topics.',
+      endpoint: '/api/topic-research/next-batch',
+      method: 'POST',
+      schedule: 'Every Topic Research Run',
+      triggerType: '10-Pattern Rotator',
+      enabled: true,
+      status: 'active',
+      instructions: 'Advance research pattern cursor each run, combine YouTube Suggest/HN/GitHub/Reddit/RSS live signals, and deduplicate against seen history.',
+      payloadTemplate: JSON.stringify({ channelId: 'itcafeteria', categoryId: 4, aspectRatio: '9:16' }, null, 2),
+      runCount: 1,
+      successCount: 1,
+      errorCount: 0,
+      lastRunAt: now,
+      lastDurationMs: 390,
+      lastStatusCode: 200,
+      lastResult: '10-pattern topic rotation & memory active.',
       isSystemCore: true,
       createdAt: now,
       updatedAt: now,
@@ -205,31 +255,6 @@ function buildDefaultFunctions(): AgentFunctionRecord[] {
       lastDurationMs: 24,
       lastStatusCode: 200,
       lastResult: 'Competitor transcripts & metadata scanned.',
-      isSystemCore: true,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'fn-ground-search-48h',
-      actionKey: 'GROUND_SEARCH_48H',
-      name: '48-Hour Ground-Level Tech Research',
-      category: 'Research',
-      description: 'Validates topic freshness across 10+ high-authority tech sources within the last 48 hours.',
-      endpoint: '/api/agent/ground-search-criteria',
-      method: 'GET',
-      schedule: 'Pre-Generation',
-      triggerType: 'Story Pipeline Hook',
-      enabled: true,
-      status: 'active',
-      instructions: 'Enforce 48h recency window, verify free-first alternatives, and reject unverified statistics.',
-      payloadTemplate: '{}',
-      runCount: 7,
-      successCount: 7,
-      errorCount: 0,
-      lastRunAt: now,
-      lastDurationMs: 14,
-      lastStatusCode: 200,
-      lastResult: '48-hour criteria rules loaded.',
       isSystemCore: true,
       createdAt: now,
       updatedAt: now,
@@ -403,21 +428,24 @@ function loadRegistry(): AgentRegistryStore {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.functions)) {
         const now = new Date().toISOString();
-        const existingIds = new Set(parsed.functions.map((f: any) => f?.id));
+        const DEPRECATED_IDS = new Set(['fn-ground-search-48h']);
+        const filteredExisting = parsed.functions.filter((f: any) => !DEPRECATED_IDS.has(f?.id));
+        const prunedAny = filteredExisting.length !== parsed.functions.length;
+        const existingIds = new Set(filteredExisting.map((f: any) => f?.id));
         const missingArchitectFns = buildArchitectCoreFunctions(now).filter(
           (fn) => !existingIds.has(fn.id)
         );
         const mergedFunctions =
           missingArchitectFns.length > 0
-            ? [...parsed.functions, ...missingArchitectFns]
-            : parsed.functions;
+            ? [...filteredExisting, ...missingArchitectFns]
+            : filteredExisting;
 
         const store: AgentRegistryStore = {
           lastUpdated: parsed.lastUpdated || now,
           functions: mergedFunctions,
           executionLogs: Array.isArray(parsed.executionLogs) ? parsed.executionLogs : [],
         };
-        if (missingArchitectFns.length > 0) {
+        if (missingArchitectFns.length > 0 || prunedAny) {
           saveRegistry(store);
         }
         return store;
