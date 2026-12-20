@@ -1,8 +1,8 @@
 {
-  "version": 12,
-  "updatedAt": "2026-12-20T16:14:07.241Z",
-  "lastSyncedAt": "2026-12-20T15:40:51.750Z",
-  "lastCommitSha": "72b50b46e8a9fecf0485c188b514be53009a36c1",
+  "version": 13,
+  "updatedAt": "2026-12-20T16:14:31.741Z",
+  "lastSyncedAt": "2026-12-20T16:14:10.580Z",
+  "lastCommitSha": "70169425f88c3c99c74d71f706d9840b69b5419d",
   "lastSyncReason": "agent_story_generated",
   "menuConfig": null,
   "profileLibraries": {
@@ -938,158 +938,149 @@
     ]
   },
   "latestStory": {
-    "title": "Windows C-Drive Cleanmgr Sageset Trick",
-    "hook": "Screen ke kisi bhi image ya video se 1 second mein text copy karein",
-    "thumbnailLine1": "CLEAN C-DRIVE",
-    "thumbnailLine2": "INSTANT HACK",
-    "thumbnailHeadline": "CLEAN C-DRIVE INSTANT HACK",
-    "thumbnailSubBadge": "FREE STORAGE NOW",
-    "thumbnailHologram": "A glowing holographic disk storage bar expanding rapidly with green neon data streams orbiting in a clean modern tech lab.",
+    "title": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+    "hook": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+    "thumbnailLine1": "COPY TEXT",
+    "thumbnailLine2": "FROM VIDEO",
+    "thumbnailHeadline": "COPY TEXT FROM VIDEO",
+    "thumbnailSubBadge": "WIN SHIFT T",
+    "thumbnailHologram": "A glowing floating blue OCR scanner box capturing text from a digital video frame with energy particle trails",
     "hashtags": [
       "#ITCafeteria",
       "#Shorts",
-      "#WindowsPowerToys"
+      "#PowerToys"
     ],
     "description": "Screen ke kisi bhi image ya video se 1 second mein text copy karein\n\nWindows PowerToys Text Extractor OCR Secret Shortcut — step-by-step practical walkthrough in spoken Roman Urdu.\n\n📌 PRACTICAL STEPS / COMMANDS:\n1. [Scene 4] Configure Cleanup Preset (Save Settings Only):\n   ➜ Path / Command: Win + R -> cleanmgr /sageset:1\n   ➜ Expected Result: Disk Cleanup Settings window opens. Note: this phase only saves your cleanup profile; it does NOT delete any files yet.\n\n2. [Scene 5] Select System Junk & Update Cache to Purge:\n   ➜ Path / Command: Check Temporary Files, Windows Update Cleanup & Thumbnails -> Click OK\n   ➜ Expected Result: Cleanup preset #1 is safely stored in Windows Registry under StateFlags0001\n\n3. [Scene 6] Execute Real Junk Purge via Sagerun Command:\n   ➜ Path / Command: Win + R (or Admin CMD) -> cleanmgr /sagerun:1\n   ➜ Expected Result: Disk Cleanup runs autonomously in background and purges all previously selected junk files\n\n4. [Scene 7] Verify Free Storage Space in File Explorer:\n   ➜ Path / Command: Win + E -> This PC -> Check C-Drive Free Space\n   ➜ Expected Result: C-Drive storage bar shows freed capacity without rebooting\n\n⚠️ Prerequisites / Limitations: Requires internet access; feature may roll out gradually in some regions\n🛡️ Safety / Undo: Cancel dialog at any time; no changes are committed until profile is saved\n\n\nPresenter: Waqar Majeed • IT Cafeteria\nCategory: 1. AI & Smart Technology\n\n💬 Pinned Comment Question: Aapko is workflow mein sab se kaam ki cheez konsi lagi? Comment mein zaroor batayein!",
     "tags": [
       "Windows PowerToys",
-      "Disk Cleanup",
-      "Clean C Drive",
-      "IT Cafeteria",
-      "Waqar Majeed",
-      "Tech Hacks Urdu",
-      "Storage Cleaner",
+      "Text Extractor",
+      "OCR Shortcut",
+      "Copy Text from Image",
       "Windows 11 Tricks",
       "Offline OCR",
-      "Productivity Tools",
-      "PC Optimization",
-      "Pakistani Tech"
+      "Waqar Majeed",
+      "IT Cafeteria",
+      "Productivity Hacks",
+      "Tech Tips Urdu"
     ],
-    "tiktokCaption": "Windows ka yeh hidden cleanmgr trick apka ghanton ka kaam minutes mein karega! Check out the full steps on IT Cafeteria.",
-    "thumbnailPrompt": "Master Thumbnail Agent v3.45 — create ONE finished 9:16 vertical YouTube Shorts thumbnail image for \"IT Cafeteria\" (tagline: \"Learn • Build • Grow\"), presenter Waqar Majeed. Clean photorealistic studio composite, 8K detail, sharp focus, high-CTR packaging.\n\nFRAMING & PADDING (strict):\n- 9:16 vertical frame. Deliberately zoom out so the whole scene reads as a compact, centered visual block.\n- Leave exactly 20% of the top frame and exactly 20% of the bottom frame as clean background only: natural studio ceiling at the top, clean studio floor at the bottom. No character, prop, hand, text, badge, banner or hologram may enter those two clean bands.\n- Keep all branding, headline, banner, hologram, character, desk and signature patch inside the middle 60% safe area.\n\nLIGHT & COLOR:\n- Clean high-vibrancy natural studio lighting with sharp neon-blue and cyan contrast, crisp shadows and realistic textures.\n- Absolutely NO hazy, foggy, smoky, underwater, dreamy or heavy hue-saturation filter layers.\n\nHEADER:\n- Circular \"IT Cafeteria\" logo at the top-left of the safe area.\n- Tagline \"Learn • Build • Grow\" in clean white type at the top-right of the safe area.\n\nHERO HEADLINE (center aligned):\n- Bold 3D lettering with a dual-color treatment: top line \"CLEAN C-DRIVE\" in solid bright white, and bottom line \"INSTANT HACK\" in solid high-pop neon-cyan.\n- Sharp neon outline/rim-light around both lines, strong dimensional depth, perfectly spelled, instantly readable at mobile size.\n\nSUB-BANNER (center aligned, below the headline):\n- \"FREE STORAGE NOW\" in bold black text on a vibrant yellow textured brush-stroke banner.\n- Defined 3D tilt: top-right further back, bottom-left forward. Text crisp and fully inside the banner.\n\nDYNAMIC HOLOGRAM (story-driven):\n- A glowing holographic disk storage bar expanding rapidly with green neon data streams orbiting in a clean modern tech lab.\n- Render it as a floating, semi-transparent volumetric 3D hologram with cyan-blue projector light, custom NON-circular sparkle trails, matrix light-streams and energy flows that wrap around and adapt to the hologram's exact shape.\n\nCHARACTER (reference-locked):\n- Selected character tag: \"@WM25-1\".\n- Match Waqar Majeed's official look for character tag \"@WM25-1\" (face, hair and outfit). If a reference image for this tag is attached, follow it exactly; never invent a different person, hairstyle or outfit.\n- Position Waqar Majeed lower-left, body angled toward the camera with a natural excited expression, pointing naturally toward the hologram.\n- Scale the character down inside the centered block so the hologram and headline stay dominant. Correct anatomy and five fingers.\n\nSTUDIO DESK & PROPS:\n- Foreground desk with a branded \"IT Cafeteria\" mug, an unbranded metallic laptop with an etched \"IT Cafeteria\" logo glowing neon-blue, and neatly stacked technology books.\n\nSIGNATURE PATCH:\n- Small, sleek, compact white brush-stroke patch on the foreground desk, above the clean bottom 20% band, with \"Waqar Majeed\" in clean black cursive script and a subtle 3D tilt.\n\nSTRICTLY AVOID:\n- Hazy/underwater look, heavy color filters, muddy shadows, watermark, extra logos, extra text, misspelled words, distorted face or hands, duplicate presenter, cropped head or fingers, clutter inside the top and bottom clean margins.",
-    "seriesPlan": "Next episode: Advanced RAM Management Secrets in Windows 11 without third-party apps!",
-    "demoPrompt": "Win + R -> cleanmgr /sageset:1",
+    "tiktokCaption": "Screen ki kisi bhi image ya video se 1 second mein text copy karne ka secret tareeqa! #ITCafeteria #PowerToys #Shorts",
+    "thumbnailPrompt": "Master Thumbnail Agent v3.45 — create ONE finished 9:16 vertical YouTube Shorts thumbnail image for \"IT Cafeteria\" (tagline: \"Learn • Build • Grow\"), presenter Waqar Majeed. Clean photorealistic studio composite, 8K detail, sharp focus, high-CTR packaging.\n\nFRAMING & PADDING (strict):\n- 9:16 vertical frame. Deliberately zoom out so the whole scene reads as a compact, centered visual block.\n- Leave exactly 20% of the top frame and exactly 20% of the bottom frame as clean background only: natural studio ceiling at the top, clean studio floor at the bottom. No character, prop, hand, text, badge, banner or hologram may enter those two clean bands.\n- Keep all branding, headline, banner, hologram, character, desk and signature patch inside the middle 60% safe area.\n\nLIGHT & COLOR:\n- Clean high-vibrancy natural studio lighting with sharp neon-blue and cyan contrast, crisp shadows and realistic textures.\n- Absolutely NO hazy, foggy, smoky, underwater, dreamy or heavy hue-saturation filter layers.\n\nHEADER:\n- Circular \"IT Cafeteria\" logo at the top-left of the safe area.\n- Tagline \"Learn • Build • Grow\" in clean white type at the top-right of the safe area.\n\nHERO HEADLINE (center aligned):\n- Bold 3D lettering with a dual-color treatment: top line \"COPY TEXT\" in solid bright white, and bottom line \"FROM VIDEO\" in solid high-pop neon-cyan.\n- Sharp neon outline/rim-light around both lines, strong dimensional depth, perfectly spelled, instantly readable at mobile size.\n\nSUB-BANNER (center aligned, below the headline):\n- \"WIN SHIFT T\" in bold black text on a vibrant yellow textured brush-stroke banner.\n- Defined 3D tilt: top-right further back, bottom-left forward. Text crisp and fully inside the banner.\n\nDYNAMIC HOLOGRAM (story-driven):\n- A glowing floating blue OCR scanner box capturing text from a digital video frame with energy particle trails\n- Render it as a floating, semi-transparent volumetric 3D hologram with cyan-blue projector light, custom NON-circular sparkle trails, matrix light-streams and energy flows that wrap around and adapt to the hologram's exact shape.\n\nCHARACTER (reference-locked):\n- Selected character tag: \"@WM25-1\".\n- Match Waqar Majeed's official look for character tag \"@WM25-1\" (face, hair and outfit). If a reference image for this tag is attached, follow it exactly; never invent a different person, hairstyle or outfit.\n- Position Waqar Majeed lower-left, body angled toward the camera with a natural excited expression, pointing naturally toward the hologram.\n- Scale the character down inside the centered block so the hologram and headline stay dominant. Correct anatomy and five fingers.\n\nSTUDIO DESK & PROPS:\n- Foreground desk with a branded \"IT Cafeteria\" mug, an unbranded metallic laptop with an etched \"IT Cafeteria\" logo glowing neon-blue, and neatly stacked technology books.\n\nSIGNATURE PATCH:\n- Small, sleek, compact white brush-stroke patch on the foreground desk, above the clean bottom 20% band, with \"Waqar Majeed\" in clean black cursive script and a subtle 3D tilt.\n\nSTRICTLY AVOID:\n- Hazy/underwater look, heavy color filters, muddy shadows, watermark, extra logos, extra text, misspelled words, distorted face or hands, duplicate presenter, cropped head or fingers, clutter inside the top and bottom clean margins.",
+    "seriesPlan": "Agli episode mein hum seekhein ge ke kesay Windows 11 ke hidden developer settings ko enable karke P-C ki speed mazeed double ki jaye.",
+    "demoPrompt": "Win + Shift + T to activate Text Extractor OCR tool on Windows desktop screen",
     "outsourcedLinks": [
-      "https://learn.microsoft.com/en-us/windows/powertoys/"
+      "https://github.com/microsoft/PowerToys"
     ],
     "scenes": [
       {
         "num": 1,
         "duration": "10s",
-        "purpose": "Hook",
+        "purpose": "Lahori Before vs After Contrast Hook",
         "isCTA": false,
-        "words": 22,
-        "visual": "@WM25-1 sits in a modern Lahore tech studio with dynamic neon lighting, pointing decisively at a bold on-screen text overlay reading 'FIX STORAGE NOW'.",
-        "dialogue": "Yaar rozana is ek maslay pe dimagh kharab hota hai ke C-Drive full ho jati hai aur samajh nahi aata kya karein.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Master Cinematic 9:16 vertical 4K direction. Dynamic medium-close front angle with a smooth 10s dramatic slow push-in zoom (0.8x to 1.1x). Cyber dark navy studio background with vibrant neon cyan and amber volumetric rim lights. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 sits in a modern Lahore tech studio with dynamic neon lighting, pointing decisively at a bold on-screen text overlay reading 'FIX STORAGE NOW'.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Yaar rozana is ek maslay pe dimagh kharab hota hai ke C-Drive full ho jati hai aur samajh nahi aata kya karein.\""
+        "words": 26,
+        "visual": "@WM25-1 stands in a modern smart-lab studio with a bright split-screen graphic showing a blurry manual typing pad on the left and a lightning-fast OCR selection box on the right. Big bold on-screen text: 'BEFORE VS AFTER'.",
+        "dialogue": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Master Cinematic 9:16 vertical 4K direction. Dynamic medium-close front angle with a smooth 10s dramatic slow push-in zoom (0.8x to 1.1x). Cyber dark navy studio background with vibrant neon cyan and amber volumetric rim lights. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 stands in a modern smart-lab studio with a bright split-screen graphic showing a blurry manual typing pad on the left and a lightning-fast OCR selection box on the right. Big bold on-screen text: 'BEFORE VS AFTER'.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!\""
       },
       {
         "num": 2,
         "duration": "10s",
-        "purpose": "Root Cause Exposure",
+        "purpose": "Why Old Way Fails Badly",
         "isCTA": false,
-        "words": 21,
-        "visual": "The camera cuts to a full-screen Windows desktop recording as Waqar's voiceover explains the hidden registry setup layer.",
-        "dialogue": "Asal game yahan hai ke regular disk cleanup sab kuch delete nahi karta, humein advanced preset command register karni padti hai.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to a full-screen Windows desktop recording as Waqar's voiceover explains the hidden registry setup layer.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Asal game yahan hai ke regular disk cleanup sab kuch delete nahi karta, humein advanced preset command register karni padti hai.\""
+        "words": 27,
+        "visual": "The camera cuts to a full-screen desktop recording showing a user struggling to manually retype text from a non-selectable video frame while getting frustrated.",
+        "dialogue": "Purana tareeqa yehi tha ke banda baith kar aik aik lafz type kare, jis mein ghalti ka bhi khatra hota hai aur waq-t bhi barbaad hota hai.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to a full-screen desktop recording showing a user struggling to manually retype text from a non-selectable video frame while getting frustrated.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Purana tareeqa yehi tha ke banda baith kar aik aik lafz type kare, jis mein ghalti ka bhi khatra hota hai aur waq-t bhi barbaad hota hai.\""
       },
       {
         "num": 3,
         "duration": "10s",
-        "purpose": "Exact Fix Reveal",
+        "purpose": "Transformation Trigger Reveal",
         "isCTA": false,
-        "words": 19,
-        "visual": "@WM25-1 returns on camera in the studio, gesturing towards a floating 3D hologram of the Run dialog box.",
-        "dialogue": "Step 1: Win plus R dabayein aur cleanmgr /sageset:1 run karein. Yaad rahe yeh sirf settings save karta hai.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 returns on camera in the studio, gesturing towards a floating 3D hologram of the Run dialog box.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 1: Win plus R dabayein aur cleanmgr /sageset:1 run karein. Yaad rahe yeh sirf settings save karta hai.\""
+        "words": 26,
+        "visual": "@WM25-1 points towards a floating 3D holographic keyboard displaying the keys 'Win + Shift + T' inside the studio with glowing teal light trails.",
+        "dialogue": "Lekin ab Microsoft PowerToys ka yeh amazing tool aagaya hai jo baghair kisi internet ke offline OCR scan karke text foran clipboard par rakh deta hai.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 points towards a floating 3D holographic keyboard displaying the keys 'Win + Shift + T' inside the studio with glowing teal light trails.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Lekin ab Microsoft PowerToys ka yeh amazing tool aagaya hai jo baghair kisi internet ke offline OCR scan karke text foran clipboard par rakh deta hai.\""
       },
       {
         "num": 4,
         "duration": "10s",
-        "purpose": "Fix Step 1",
+        "purpose": "Upgrade Step 1",
         "isCTA": false,
-        "words": 21,
-        "visual": "The camera cuts to a full-screen display of the Disk Cleanup Settings dialog box with checkboxes appearing one by one.",
-        "dialogue": "Step 2: Temporary files aur update cache tick karein aur OK dabayein taake aapka preset profile registry mein save ho jaye.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to a full-screen display of the Disk Cleanup Settings dialog box with checkboxes appearing one by one.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 2: Temporary files aur update cache tick karein aur OK dabayein taake aapka preset profile registry mein save ho jaye.\""
+        "words": 24,
+        "visual": "The camera cuts to a full-screen desktop recording showing the user pressing Win plus R, typing 'cleanmgr /sageset:1', and hitting Enter to open the Disk Cleanup Settings window.",
+        "dialogue": "Step 1 mein Win plus R dabayein aur cleanmgr /sageset:1 run karein. Yaad rahe yeh sirf settings save karta hai, files delete nahi karta.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to a full-screen desktop recording showing the user pressing Win plus R, typing 'cleanmgr /sageset:1', and hitting Enter to open the Disk Cleanup Settings window.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 1 mein Win plus R dabayein aur cleanmgr /sageset:1 run karein. Yaad rahe yeh sirf settings save karta hai, files delete nahi karta.\""
       },
       {
         "num": 5,
         "duration": "10s",
-        "purpose": "Mid-Story Retention Twist",
+        "purpose": "Mid-Story Curiosity Spike + Step 2",
         "isCTA": false,
-        "words": 20,
-        "visual": "@WM25-1 leans forward with an excited expression, pointing at a glowing retention banner highlighting the upcoming automated purge shortcut.",
-        "dialogue": "Lekin yaar kahani yahan khatam nahi hoti, abhi asal safai ka maza baqi hai jo aik hi command se chalegi.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 leans forward with an excited expression, pointing at a glowing retention banner highlighting the upcoming automated purge shortcut.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Lekin yaar kahani yahan khatam nahi hoti, abhi asal safai ka maza baqi hai jo aik hi command se chalegi.\""
+        "words": 26,
+        "visual": "The screen recording highlights the checkboxes for Temporary Files, Windows Update Cleanup, and Thumbnails before clicking the OK button to store configuration preset #1.",
+        "dialogue": "Lekin yaar kahani yahan khatam nahi hoti, Step 2 mein temporary files aur update cache tick karein aur OK dabayein taake preset registry mein save ho.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The screen recording highlights the checkboxes for Temporary Files, Windows Update Cleanup, and Thumbnails before clicking the OK button to store configuration preset #1.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Lekin yaar kahani yahan khatam nahi hoti, Step 2 mein temporary files aur update cache tick karein aur OK dabayein taake preset registry mein save ho.\""
       },
       {
         "num": 6,
         "duration": "10s",
-        "purpose": "Fix Step 2",
+        "purpose": "Side-by-Side Live Proof",
         "isCTA": false,
-        "words": 21,
-        "visual": "The camera cuts to a full-screen view of Command Prompt executing the background automated cleanup sequence smoothly.",
-        "dialogue": "Step 3: Ab asal safai chalane ke liye Win plus R mein cleanmgr /sagerun:1 enter karein. Ab junk files delete hongi.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to a full-screen view of Command Prompt executing the background automated cleanup sequence smoothly.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 3: Ab asal safai chalane ke liye Win plus R mein cleanmgr /sagerun:1 enter karein. Ab junk files delete hongi.\""
+        "words": 25,
+        "visual": "The desktop recording shows the user pressing Win plus R again, entering 'cleanmgr /sagerun:1', and watching the autonomous background junk purge begin instantly.",
+        "dialogue": "Step 3 mein ab asal safai chalane ke liye Win plus R mein cleanmgr /sagerun:1 enter karein. Ab sari junk files tezi se delete hongi.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The desktop recording shows the user pressing Win plus R again, entering 'cleanmgr /sagerun:1', and watching the autonomous background junk purge begin instantly.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 3 mein ab asal safai chalane ke liye Win plus R mein cleanmgr /sagerun:1 enter karein. Ab sari junk files tezi se delete hongi.\""
       },
       {
         "num": 7,
         "duration": "10s",
-        "purpose": "Live Verification Proof",
+        "purpose": "Extra Pro Polish",
         "isCTA": false,
-        "words": 21,
-        "visual": "The camera cuts to File Explorer showing the C-Drive storage indicator updating and turning green instantly.",
-        "dialogue": "Step 4: File Explorer open karke check karein, C-Drive ka extra space kamyabi se free ho chuka hai bina kisi maslay.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera cuts to File Explorer showing the C-Drive storage indicator updating and turning green instantly.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 4: File Explorer open karke check karein, C-Drive ka extra space kamyabi se free ho chuka hai bina kisi maslay.\""
+        "words": 24,
+        "visual": "The screen switches to File Explorer via Win plus E, opening This PC and highlighting the C-Drive storage bar showing significantly freed up gigabytes without any reboot.",
+        "dialogue": "Step 4 mein File Explorer open karke check karein, C-Drive ka extra space baghair kisi computer restart ke kamyabi se free ho chuka hai.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The screen switches to File Explorer via Win plus E, opening This PC and highlighting the C-Drive storage bar showing significantly freed up gigabytes without any reboot.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Step 4 mein File Explorer open karke check karein, C-Drive ka extra space baghair kisi computer restart ke kamyabi se free ho chuka hai.\""
       },
       {
         "num": 8,
         "duration": "10s",
-        "purpose": "Mistake Prevention Tip",
+        "purpose": "Trap To Avoid Going Back",
         "isCTA": false,
-        "words": 21,
-        "visual": "@WM25-1 holds up a cautionary finger in the studio, warning viewers against checking personal folders incorrectly during preset setup.",
-        "dialogue": "Aik baat yaad rakhna, sagerun command chalate waq-t galat number mat dena warna aapki zaroori system files affect ho sakti hain.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 holds up a cautionary finger in the studio, warning viewers against checking personal folders incorrectly during preset setup.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Aik baat yaad rakhna, sagerun command chalate waq-t galat number mat dena warna aapki zaroori system files affect ho sakti hain.\""
+        "words": 25,
+        "visual": "@WM25-1 appears in a close-up studio shot, gesturing with an open palm warning viewers not to rely on shady third-party cleaner apps.",
+        "dialogue": "Yeh ghalti kabhi mat karna ke internet se unknown cleaner software download karo jo aapka P-C slow kar dein, jab native Windows tools maujood hain.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 appears in a close-up studio shot, gesturing with an open palm warning viewers not to rely on shady third-party cleaner apps.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Yeh ghalti kabhi mat karna ke internet se unknown cleaner software download karo jo aapka P-C slow kar dein, jab native Windows tools maujood hain.\""
       },
       {
         "num": 9,
         "duration": "10s",
-        "purpose": "Crisp Action Recap",
+        "purpose": "Transformation Recap",
         "isCTA": false,
         "words": 23,
-        "visual": "The camera shows a split-screen recap of the Run dialog box on the left and Waqar nodding approvingly on the right.",
-        "dialogue": "Seedhi si baat hai, pehle sageset se preset save karo aur phir sagerun se saari junk files ek hi baar mein uda do.",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: The camera shows a split-screen recap of the Run dialog box on the left and Waqar nodding approvingly on the right.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Seedhi si baat hai, pehle sageset se preset save karo aur phir sagerun se saari junk files ek hi baar mein uda do.\""
+        "visual": "A rapid motion-graphics summary card displays the four cleanmgr steps sequentially with checkmarks on a sleek smart-lab background wall.",
+        "dialogue": "Seedhi si baat hai, sageset se profile banao aur sagerun se saari gandagi saaf karke apne P-C ki performance ko double boost do.",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Dynamic tracking camera with eye-level perspective, 3/4 angle, balanced 5600K studio fill light, high-end visual tech demonstration. Duration: 10s.\n[SCENE VISUAL & PROPS]: A rapid motion-graphics summary card displays the four cleanmgr steps sequentially with checkmarks on a sleek smart-lab background wall.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Seedhi si baat hai, sageset se profile banao aur sagerun se saari gandagi saaf karke apne P-C ki performance ko double boost do.\""
       },
       {
         "num": 10,
         "duration": "10s",
-        "purpose": "Binge Loop + Dilemma CTA",
+        "purpose": "A/B Preference CTA and Next Episode Hook",
         "isCTA": true,
         "words": 23,
-        "visual": "@WM25-1 smiles warmly in the studio, pointing at subscription buttons and displaying a comment dilemma prompt on screen.",
-        "dialogue": "Kya aapko bhi C-Drive ki warning pareshan karti hai ya aap third-party apps use karte hain? Comments mein batao aur next trick dekho!",
-        "script": "[DIRECTOR CAMERA & LIGHTING]: Warm approachable eye-level medium shot. Friendly direct eye contact with camera, smooth pull-out with floating animated subscribe bell icon. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 smiles warmly in the studio, pointing at subscription buttons and displaying a comment dilemma prompt on screen.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Kya aapko bhi C-Drive ki warning pareshan karti hai ya aap third-party apps use karte hain? Comments mein batao aur next trick dekho!\""
+        "visual": "@WM25-1 points dynamically toward a glowing subscribe badge and comment box overlay in the studio while smiling warmly.",
+        "dialogue": "Comments mein batao, purana manual tareeqa pasand hai ya yeh naya shortcut method? IT Cafeteria ko follow karo aur agli video zaroor dekho!",
+        "script": "[DIRECTOR CAMERA & LIGHTING]: Warm approachable eye-level medium shot. Friendly direct eye contact with camera, smooth pull-out with floating animated subscribe bell icon. Duration: 10s.\n[SCENE VISUAL & PROPS]: @WM25-1 points dynamically toward a glowing subscribe badge and comment box overlay in the studio while smiling warmly.\n[PRESENTER & ACTION]: @WM25-1 (Waqar Majeed) in studio, natural confident posture and hand gestures. Natural warm Lahori Pakistani Punjab YouTuber cadence. CONTINUITY LOCK: Use the character selected in Flow for tag @WM25-1 exactly as set (same face, hairstyle, beard length and shape, moustache, chin/goatee style, body build and wardrobe). Do not restyle or alter the character in any way. Use the same character voice as set in Flow, identical in every scene. Keep the same studio look as set in Flow (same room, same wall colors, same desk, same lighting style). Do not move the scene to a different room.\nDIALOGUE: \"Comments mein batao, purana manual tareeqa pasand hai ya yeh naya shortcut method? IT Cafeteria ko follow karo aur agli video zaroor dekho!\""
       }
     ],
     "providerUsed": "gemini",
     "modelUsed": "gemini-3.5-flash-lite",
-    "failoverUsed": true,
+    "failoverUsed": false,
     "providerAttempts": [
-      {
-        "provider": "gemini",
-        "model": "gemini-4-hydrogen",
-        "ok": false,
-        "durationMs": 25005,
-        "error": "Gemini timeout (25s)"
-      },
       {
         "provider": "gemini",
         "model": "gemini-3.5-flash-lite",
         "ok": true,
-        "durationMs": 7080
+        "durationMs": 8304
       }
     ],
     "practicalBlueprint": {
@@ -1252,7 +1243,7 @@
       "summary": "Passed Consistency Gate (100/100) — All scenes align with Practical Blueprint for \"Windows PowerToys Text Extractor OCR Secret Shortcut\"."
     },
     "verificationReport": {
-      "verifiedAt": "2026-12-20T16:14:07.206Z",
+      "verifiedAt": "2026-12-20T16:14:31.729Z",
       "overallPassed": false,
       "overallStatus": "BLOCKED",
       "stages": [
@@ -1280,22 +1271,21 @@
           "stageNumber": 3,
           "stageName": "Practical Blueprint & Dialogue Gate",
           "passed": true,
-          "status": "warning",
-          "summary": "Blueprint verified with minor dialogue/consistency adjustments.",
-          "findingsCount": 1,
-          "details": [
-            "Dialogue completeness repaired 1 incomplete ending/typo issue(s)."
-          ]
+          "status": "passed",
+          "summary": "Practical blueprint, dialogue completeness, and consistency gate passed.",
+          "findingsCount": 0,
+          "details": []
         },
         {
           "stageNumber": 4,
           "stageName": "Execution Pattern & Defect Analysis",
-          "passed": true,
-          "status": "passed",
-          "summary": "Analyzed 19 execution logs (26% err, 100% pattern diversity).",
-          "findingsCount": 0,
+          "passed": false,
+          "status": "failed",
+          "summary": "Analyzed 20 execution logs (30% err, 100% pattern diversity).",
+          "findingsCount": 2,
           "details": [
-            "No execution defects or rotation anomalies detected."
+            "[DEFECT_ENDPOINT_FAILURE_SPIKE] Registered action \"GENERATE_STORY_PACKAGE\" (/api/ai/generate-story) is experiencing elevated failures: Generated \"Windows C-Drive Cleanmgr Sageset Trick\" via gemini (BLOCKED)",
+            "[DEFECT_HIGH_LATENCY] Action \"GENERATE_STORY_PACKAGE\" exceeded the 12s latency threshold on last execution."
           ]
         },
         {
@@ -1322,7 +1312,28 @@
           "remediation": "Pivot to an uncovered sub-angle, advanced workflow, or fresh topic from the Category Topic Bank."
         }
       ],
-      "executionDefects": [],
+      "executionDefects": [
+        {
+          "id": "def-fn-err-fn-story-package-generator",
+          "code": "DEFECT_ENDPOINT_FAILURE_SPIKE",
+          "severity": "critical",
+          "sourceSkill": "10-Scene Flow Script & Continuity Builder",
+          "metricObserved": "8% error rate (1/13 runs)",
+          "detail": "Registered action \"GENERATE_STORY_PACKAGE\" (/api/ai/generate-story) is experiencing elevated failures: Generated \"Windows C-Drive Cleanmgr Sageset Trick\" via gemini (BLOCKED)",
+          "remediation": "Verify provider keys, fallback endpoints, and reset status after health check passes.",
+          "autoHealable": true
+        },
+        {
+          "id": "def-fn-latency-fn-story-package-generator",
+          "code": "DEFECT_HIGH_LATENCY",
+          "severity": "warning",
+          "sourceSkill": "10-Scene Flow Script & Continuity Builder",
+          "metricObserved": "32085ms",
+          "detail": "Action \"GENERATE_STORY_PACKAGE\" exceeded the 12s latency threshold on last execution.",
+          "remediation": "Route through fast-tier model fallback or enable parallel stage execution.",
+          "autoHealable": false
+        }
+      ],
       "blueprintDryRun": {
         "passed": true,
         "verdict": "DRY_RUN_PASSED",
@@ -1424,27 +1435,42 @@
         ],
         "summary": "Passed Consistency Gate (100/100) — All scenes align with Practical Blueprint for \"Windows PowerToys Text Extractor OCR Secret Shortcut\"."
       },
-      "dialogueRepairCount": 1,
+      "dialogueRepairCount": 0,
       "recommendations": [
         "Pivot to an uncovered sub-angle, advanced workflow, or fresh topic from the Category Topic Bank.",
-        "All monitored execution logs, pattern diversity, and endpoint latencies are within nominal ranges."
+        "[10-Scene Flow Script & Continuity Builder] Verify provider keys, fallback endpoints, and reset status after health check passes.",
+        "[10-Scene Flow Script & Continuity Builder] Route through fast-tier model fallback or enable parallel stage execution."
       ]
     },
     "scriptPattern": {
-      "id": "direct_problem_solving",
-      "order": 1,
-      "name": "Direct ProblemSolving",
+      "id": "before_after",
+      "order": 2,
+      "name": "BeforeAfter",
       "isDemo": false,
-      "tone": "Punchy Lahori problem-solver — seedhi baat, zero bakwas, fori maslay ka hal.",
-      "angle": "Spotlight the exact frustrating daily error or bottleneck first, expose the real root cause, then deliver the exact practical fix."
+      "tone": "High-contrast Lahori visual analyst — \"Pehle kya haal tha aur ab scene check karo!\"",
+      "angle": "Lead with a stark night-and-day Before vs After transformation so viewers immediately see why upgrading matters."
     },
-    "scriptPatternName": "Direct ProblemSolving",
+    "scriptPatternName": "BeforeAfter",
     "scriptRotationState": {
-      "nextPatternIndex": 1,
-      "totalGenerated": 1,
-      "lastPatternId": "direct_problem_solving",
-      "lastPatternName": "Direct ProblemSolving",
+      "nextPatternIndex": 2,
+      "totalGenerated": 2,
+      "lastPatternId": "before_after",
+      "lastPatternName": "BeforeAfter",
       "recentStories": [
+        {
+          "title": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+          "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+          "hook": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+          "scene1Dialogue": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+          "scene2Dialogue": "Purana tareeqa yehi tha ke banda baith kar aik aik lafz type kare, jis mein ghalti ka bhi khatra hota hai aur waq-t bhi barbaad hota hai.",
+          "ctaDialogue": "Comments mein batao, purana manual tareeqa pasand hai ya yeh naya shortcut method? IT Cafeteria ko follow karo aur agli video zaroor dekho!",
+          "patternId": "before_after",
+          "patternName": "BeforeAfter",
+          "order": 2,
+          "tone": "High-contrast Lahori visual analyst — \"Pehle kya haal tha aur ab scene check karo!\"",
+          "angle": "Lead with a stark night-and-day Before vs After transformation so viewers immediately see why upgrading matters.",
+          "timestamp": "2026-12-20T16:14:31.728Z"
+        },
         {
           "title": "Windows C-Drive Cleanmgr Sageset Trick",
           "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
@@ -1463,11 +1489,25 @@
     }
   },
   "scriptRotationState": {
-    "nextPatternIndex": 1,
-    "totalGenerated": 1,
-    "lastPatternId": "direct_problem_solving",
-    "lastPatternName": "Direct ProblemSolving",
+    "nextPatternIndex": 2,
+    "totalGenerated": 2,
+    "lastPatternId": "before_after",
+    "lastPatternName": "BeforeAfter",
     "recentStories": [
+      {
+        "title": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+        "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+        "hook": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+        "scene1Dialogue": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+        "scene2Dialogue": "Purana tareeqa yehi tha ke banda baith kar aik aik lafz type kare, jis mein ghalti ka bhi khatra hota hai aur waq-t bhi barbaad hota hai.",
+        "ctaDialogue": "Comments mein batao, purana manual tareeqa pasand hai ya yeh naya shortcut method? IT Cafeteria ko follow karo aur agli video zaroor dekho!",
+        "patternId": "before_after",
+        "patternName": "BeforeAfter",
+        "order": 2,
+        "tone": "High-contrast Lahori visual analyst — \"Pehle kya haal tha aur ab scene check karo!\"",
+        "angle": "Lead with a stark night-and-day Before vs After transformation so viewers immediately see why upgrading matters.",
+        "timestamp": "2026-12-20T16:14:31.728Z"
+      },
       {
         "title": "Windows C-Drive Cleanmgr Sageset Trick",
         "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
@@ -1485,6 +1525,6 @@
     ]
   },
   "agentGeneratedData": {
-    "lastGeneratedAt": "2026-12-20T16:14:07.240Z"
+    "lastGeneratedAt": "2026-12-20T16:14:31.740Z"
   }
 }

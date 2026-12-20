@@ -1,9 +1,23 @@
 {
-  "nextPatternIndex": 1,
-  "totalGenerated": 1,
-  "lastPatternId": "direct_problem_solving",
-  "lastPatternName": "Direct ProblemSolving",
+  "nextPatternIndex": 2,
+  "totalGenerated": 2,
+  "lastPatternId": "before_after",
+  "lastPatternName": "BeforeAfter",
   "recentStories": [
+    {
+      "title": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+      "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+      "hook": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+      "scene1Dialogue": "Zameen aasman ka farq dekhna hai? Pehle kisi image ya video se text nikalne ke liye ghanton typing karni parti thi, magar ab scene check karo!",
+      "scene2Dialogue": "Purana tareeqa yehi tha ke banda baith kar aik aik lafz type kare, jis mein ghalti ka bhi khatra hota hai aur waq-t bhi barbaad hota hai.",
+      "ctaDialogue": "Comments mein batao, purana manual tareeqa pasand hai ya yeh naya shortcut method? IT Cafeteria ko follow karo aur agli video zaroor dekho!",
+      "patternId": "before_after",
+      "patternName": "BeforeAfter",
+      "order": 2,
+      "tone": "High-contrast Lahori visual analyst — \"Pehle kya haal tha aur ab scene check karo!\"",
+      "angle": "Lead with a stark night-and-day Before vs After transformation so viewers immediately see why upgrading matters.",
+      "timestamp": "2026-12-20T16:14:31.728Z"
+    },
     {
       "title": "Windows C-Drive Cleanmgr Sageset Trick",
       "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",

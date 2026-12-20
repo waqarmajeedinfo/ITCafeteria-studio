@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-20T16:14:07.238Z",
+  "lastUpdated": "2026-12-20T16:14:31.739Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -90,16 +90,16 @@
       "status": "error",
       "instructions": "Assemble [DIRECTOR CAMERA & LIGHTING], [SCENE VISUAL & PROPS], [PRESENTER & ACTION] with @WM25-X Continuity Lock, and DIALOGUE (22-25 words).",
       "payloadTemplate": "{\n  \"topic\": \"Windows 11 Startup Speed Secrets\",\n  \"categoryId\": 4,\n  \"characterTag\": \"@WM25-1\",\n  \"presenter\": \"Waqar Majeed\"\n}",
-      "runCount": 13,
+      "runCount": 14,
       "successCount": 12,
-      "errorCount": 1,
-      "lastRunAt": "2026-12-20T16:14:07.237Z",
-      "lastDurationMs": 32085,
+      "errorCount": 2,
+      "lastRunAt": "2026-12-20T16:14:31.739Z",
+      "lastDurationMs": 8304,
       "lastStatusCode": 200,
-      "lastResult": "Generated \"Windows C-Drive Cleanmgr Sageset Trick\" via gemini (BLOCKED)",
+      "lastResult": "Generated \"Windows PowerToys Text Extractor OCR Secret Shor\" via gemini (BLOCKED)",
       "isSystemCore": true,
       "createdAt": "2026-11-13T18:24:37.660Z",
-      "updatedAt": "2026-12-20T16:14:07.237Z"
+      "updatedAt": "2026-12-20T16:14:31.739Z"
     },
     {
       "id": "fn-execute-action-now",
@@ -353,6 +353,19 @@
     }
   ],
   "executionLogs": [
+    {
+      "id": "exec-1797783271739-l1vn",
+      "functionId": "fn-story-package-generator",
+      "functionName": "10-Scene Flow Script & Continuity Builder",
+      "actionKey": "GENERATE_STORY_PACKAGE",
+      "method": "POST",
+      "endpoint": "/api/ai/generate-story",
+      "status": "error",
+      "statusCode": 200,
+      "durationMs": 8304,
+      "timestamp": "2026-12-20T16:14:31.739Z",
+      "summary": "Generated \"Windows PowerToys Text Extractor OCR Secret Shor\" via gemini (BLOCKED)"
+    },
     {
       "id": "exec-1797783247238-hako",
       "functionId": "fn-story-package-generator",
