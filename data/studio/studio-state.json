@@ -1,9 +1,9 @@
 {
-  "version": 13,
-  "updatedAt": "2026-12-20T16:14:31.741Z",
-  "lastSyncedAt": "2026-12-20T16:14:10.580Z",
-  "lastCommitSha": "70169425f88c3c99c74d71f706d9840b69b5419d",
-  "lastSyncReason": "agent_story_generated",
+  "version": 14,
+  "updatedAt": "2026-12-20T16:14:54.906Z",
+  "lastSyncedAt": "2026-12-20T16:14:34.944Z",
+  "lastCommitSha": "c5943eb6c4311017064e0428bf4ca492123b1c6e",
+  "lastSyncReason": "profile_library_itcafeteria_updated",
   "menuConfig": null,
   "profileLibraries": {
     "itcafeteria": [
