@@ -1,0 +1,22 @@
+{
+  "nextPatternIndex": 1,
+  "totalGenerated": 1,
+  "lastPatternId": "direct_problem_solving",
+  "lastPatternName": "Direct ProblemSolving",
+  "recentStories": [
+    {
+      "title": "Windows C-Drive Cleanmgr Sageset Trick",
+      "topic": "Windows PowerToys Text Extractor OCR Secret Shortcut",
+      "hook": "Screen ke kisi bhi image ya video se 1 second mein text copy karein",
+      "scene1Dialogue": "Yaar rozana is ek maslay pe dimagh kharab hota hai ke C-Drive full ho jati hai aur samajh nahi aata kya karein.",
+      "scene2Dialogue": "Asal game yahan hai ke regular disk cleanup sab kuch delete nahi karta, humein advanced preset command register karni padti hai.",
+      "ctaDialogue": "Kya aapko bhi C-Drive ki warning pareshan karti hai ya aap third-party apps use karte hain? Comments mein batao aur next trick dekho!",
+      "patternId": "direct_problem_solving",
+      "patternName": "Direct ProblemSolving",
+      "order": 1,
+      "tone": "Punchy Lahori problem-solver — seedhi baat, zero bakwas, fori maslay ka hal.",
+      "angle": "Spotlight the exact frustrating daily error or bottleneck first, expose the real root cause, then deliver the exact practical fix.",
+      "timestamp": "2026-12-20T16:14:07.204Z"
+    }
+  ]
+}

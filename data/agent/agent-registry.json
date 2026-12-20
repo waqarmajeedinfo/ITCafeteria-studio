@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-20T15:40:48.727Z",
+  "lastUpdated": "2026-12-20T16:14:07.238Z",
   "functions": [
     {
       "id": "fn-live-insights-sync",
@@ -87,19 +87,19 @@
       "schedule": "On Demand",
       "triggerType": "Simulator / Autopilot",
       "enabled": true,
-      "status": "active",
+      "status": "error",
       "instructions": "Assemble [DIRECTOR CAMERA & LIGHTING], [SCENE VISUAL & PROPS], [PRESENTER & ACTION] with @WM25-X Continuity Lock, and DIALOGUE (22-25 words).",
       "payloadTemplate": "{\n  \"topic\": \"Windows 11 Startup Speed Secrets\",\n  \"categoryId\": 4,\n  \"characterTag\": \"@WM25-1\",\n  \"presenter\": \"Waqar Majeed\"\n}",
-      "runCount": 12,
+      "runCount": 13,
       "successCount": 12,
-      "errorCount": 0,
-      "lastRunAt": "2026-11-13T18:24:37.660Z",
-      "lastDurationMs": 3200,
+      "errorCount": 1,
+      "lastRunAt": "2026-12-20T16:14:07.237Z",
+      "lastDurationMs": 32085,
       "lastStatusCode": 200,
-      "lastResult": "Story pipeline ready with Continuity Lock.",
+      "lastResult": "Generated \"Windows C-Drive Cleanmgr Sageset Trick\" via gemini (BLOCKED)",
       "isSystemCore": true,
       "createdAt": "2026-11-13T18:24:37.660Z",
-      "updatedAt": "2026-11-13T18:24:37.660Z"
+      "updatedAt": "2026-12-20T16:14:07.237Z"
     },
     {
       "id": "fn-execute-action-now",
@@ -353,6 +353,19 @@
     }
   ],
   "executionLogs": [
+    {
+      "id": "exec-1797783247238-hako",
+      "functionId": "fn-story-package-generator",
+      "functionName": "10-Scene Flow Script & Continuity Builder",
+      "actionKey": "GENERATE_STORY_PACKAGE",
+      "method": "POST",
+      "endpoint": "/api/ai/generate-story",
+      "status": "error",
+      "statusCode": 200,
+      "durationMs": 32085,
+      "timestamp": "2026-12-20T16:14:07.237Z",
+      "summary": "Generated \"Windows C-Drive Cleanmgr Sageset Trick\" via gemini (BLOCKED)"
+    },
     {
       "id": "exec-1797781248727-t2rr",
       "functionId": "fn-rotating-topic-explorer",
