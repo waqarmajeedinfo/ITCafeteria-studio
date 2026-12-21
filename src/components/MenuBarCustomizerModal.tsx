@@ -129,8 +129,9 @@ export const DEFAULT_MENU_STATE: MenuCustomizerState = {
     { id: 'simulator', label: 'Agent Flow Simulator', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
     { id: 'community', label: 'Community Polls', groupId: 'automation', isLocked: true, roleVisibility: 'all' },
 
-    // Management & Queue (5)
+    // Management & Queue (6)
     { id: 'pending', label: 'Pending Stories & Target Queue', groupId: 'management', isLocked: true, roleVisibility: 'all' },
+    { id: 'staging', label: 'Staging Area (Publish Hub)', groupId: 'management', isLocked: true, roleVisibility: 'all' },
     { id: 'calendar', label: 'Content Calendar', groupId: 'management', isLocked: true, roleVisibility: 'all' },
     { id: 'duplicates', label: 'Duplicate Checker', groupId: 'management', isLocked: true, roleVisibility: 'all' },
     { id: 'masterlist', label: 'Master List', groupId: 'management', isLocked: true, roleVisibility: 'all' },
@@ -167,7 +168,7 @@ export function loadMenuConfig(): MenuCustomizerState {
           };
         });
         const hasArchitect = sanitizedItems.some((it: MenuItemConfig) => it.id === 'architect');
-        const finalItems = hasArchitect
+        const withArchitect = hasArchitect
           ? sanitizedItems
           : [
               ...sanitizedItems,
@@ -179,6 +180,27 @@ export function loadMenuConfig(): MenuCustomizerState {
                 roleVisibility: 'all' as const,
               },
             ];
+        const hasStaging = withArchitect.some((it: MenuItemConfig) => it.id === 'staging');
+        let finalItems = withArchitect;
+        if (!hasStaging) {
+          const stagingItem: MenuItemConfig = {
+            id: 'staging' as TabType,
+            label: 'Staging Area (Publish Hub)',
+            groupId: 'management',
+            isLocked: true,
+            roleVisibility: 'all' as const,
+          };
+          const pendingIdx = withArchitect.findIndex((it: MenuItemConfig) => it.id === 'pending');
+          if (pendingIdx >= 0) {
+            finalItems = [
+              ...withArchitect.slice(0, pendingIdx + 1),
+              stagingItem,
+              ...withArchitect.slice(pendingIdx + 1),
+            ];
+          } else {
+            finalItems = [...withArchitect, stagingItem];
+          }
+        }
         return {
           ...parsed,
           items: finalItems,

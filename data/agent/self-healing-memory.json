@@ -1,0 +1,138 @@
+{
+  "lastUpdated": "2026-12-20T18:37:32.244Z",
+  "totalAudits": 9,
+  "totalFailures": 8,
+  "successfulPatterns": [
+    {
+      "key": "golive_copilot:itcafeteria",
+      "stage": "golive_copilot",
+      "channelId": "itcafeteria",
+      "summary": "Acquired exclusive Go Live lock (1d850b2446507a14) for \"Master Lock Test\".",
+      "count": 1,
+      "lastSeenAt": "2026-12-20T16:50:12.362Z"
+    }
+  ],
+  "failurePatterns": [
+    {
+      "errorCode": "LOCK_CONFLICT",
+      "rootCause": "Secondary Go Live or duplicate pipeline stage trigger collided with an active exclusive lock.",
+      "remediationScript": "Suppress secondary trigger. Wait for active lock completion or call POST /api/golive/lock/release only if host confirmed stop.",
+      "count": 1,
+      "lastSeenAt": "2026-12-20T16:50:12.382Z"
+    },
+    {
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>.",
+      "count": 7,
+      "lastSeenAt": "2026-12-20T18:37:32.244Z"
+    }
+  ],
+  "recentLogs": [
+    {
+      "id": "aud-1797791852244-a71a",
+      "timestamp": "2026-12-20T18:37:32.244Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "stage4_publish",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"stage4_publish\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797791852220-3fe4",
+      "timestamp": "2026-12-20T18:37:32.221Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "stock_batch_processing",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"stock_batch_processing\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797791852197-944f",
+      "timestamp": "2026-12-20T18:37:32.197Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "stage4_list",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"stage4_list\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797791852173-c5ca",
+      "timestamp": "2026-12-20T18:37:32.173Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "publish_to_staging",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"publish_to_staging\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797789076221-7506",
+      "timestamp": "2026-12-20T17:51:16.221Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "stage4_publish",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"stage4_publish\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797789076199-16bb",
+      "timestamp": "2026-12-20T17:51:16.199Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "stock_batch_processing",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"stock_batch_processing\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    },
+    {
+      "id": "aud-1797785412382-eb88",
+      "timestamp": "2026-12-20T16:50:12.382Z",
+      "tenantId": "smoke_tester",
+      "channelId": "itcafeteria",
+      "stage": "golive_copilot",
+      "ok": false,
+      "summary": "Suppressed duplicate Go Live trigger (#1) on \"itcafeteria\" — active session 1d850b2446507a14.",
+      "errorCode": "LOCK_CONFLICT",
+      "rootCause": "Secondary Go Live or duplicate pipeline stage trigger collided with an active exclusive lock.",
+      "remediationScript": "Suppress secondary trigger. Wait for active lock completion or call POST /api/golive/lock/release only if host confirmed stop."
+    },
+    {
+      "id": "aud-1797785412362-7bfb",
+      "timestamp": "2026-12-20T16:50:12.362Z",
+      "tenantId": "smoke_tester",
+      "channelId": "itcafeteria",
+      "stage": "golive_copilot",
+      "ok": true,
+      "summary": "Acquired exclusive Go Live lock (1d850b2446507a14) for \"Master Lock Test\"."
+    },
+    {
+      "id": "aud-1797785412324-0a7f",
+      "timestamp": "2026-12-20T16:50:12.324Z",
+      "tenantId": "unauthenticated",
+      "channelId": "itcafeteria",
+      "stage": "preflight_check",
+      "ok": false,
+      "summary": "Pre-flight auth lock blocked \"preflight_check\" on channel \"itcafeteria\" — missing or expired user token.",
+      "errorCode": "AUTH_TOKEN_MISSING",
+      "rootCause": "Request executed without a valid active user session token.",
+      "remediationScript": "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    }
+  ]
+}

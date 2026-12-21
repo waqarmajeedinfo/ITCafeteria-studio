@@ -75,6 +75,7 @@ import { CommunityPollWidget } from './components/CommunityPollWidget';
 import { StudioAssistant } from './components/StudioAssistant';
 import { HolographicBackground, type HolographicTheme, HOLOGRAPHIC_THEMES } from './components/HolographicBackground';
 import { PendingQueueTracker } from './components/PendingQueueTracker';
+import { StagingAreaDashboard } from './components/StagingAreaDashboard';
 import {
   getPhoneticDictionary,
   addPhoneticRule,
@@ -128,6 +129,7 @@ import {
 type TabType = 
   | 'analytics'
   | 'pending'
+  | 'staging'
   | 'autopilot'
   | 'architect'
   | 'live'
@@ -757,6 +759,7 @@ export default function App() {
     simulator: <Bot className="w-4 h-4 text-cyan-400" />,
     community: <Vote className="w-4 h-4 text-rose-400" />,
     pending: <Clock className="w-4 h-4 text-amber-400" />,
+    staging: <Rocket className="w-4 h-4 text-emerald-400" />,
     calendar: <CalendarIcon className="w-4 h-4 text-cyan-400" />,
     duplicates: <ShieldAlert className="w-4 h-4 text-rose-400" />,
     masterlist: <ListTodo className="w-4 h-4 text-slate-300" />,
@@ -794,6 +797,7 @@ export default function App() {
       case 'simulator': return Boolean(perms.canAccessSimulator);
       case 'community': return Boolean(perms.canAccessCommunity);
       case 'pending': return Boolean(perms.canAccessPending);
+      case 'staging': return Boolean(perms.canAccessPending);
       case 'calendar': return Boolean(perms.canAccessCalendar);
       case 'duplicates': return Boolean(perms.canAccessDuplicates);
       case 'masterlist': return Boolean(perms.canAccessMasterlist);
@@ -1359,6 +1363,11 @@ export default function App() {
         >
           {activeTab === 'analytics' && <ChannelAnalytics />}
           {activeTab === 'pending' && <PendingQueueTracker onNavigateTab={(tab) => selectTab(tab as TabType)} />}
+          {activeTab === 'staging' && (
+            <ErrorBoundary fallbackTitle="Staging Area Error Recovered">
+              <StagingAreaDashboard onNavigateTab={(tab) => selectTab(tab as TabType)} />
+            </ErrorBoundary>
+          )}
           {activeTab === 'autopilot' && (
             <ErrorBoundary fallbackTitle="Autopilot Engine Error Auto-Recovered">
               <AutopilotManager onNavigateTab={(tab) => selectTab(tab as TabType)} />

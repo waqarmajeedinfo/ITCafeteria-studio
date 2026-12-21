@@ -1,7 +1,7 @@
 // server.ts
 import express from "express";
-import fs11 from "fs";
-import path11 from "path";
+import fs13 from "fs";
+import path13 from "path";
 import { fileURLToPath as fileURLToPath5 } from "url";
 import { timingSafeEqual as timingSafeEqual2 } from "crypto";
 import dotenv from "dotenv";
@@ -3675,6 +3675,18 @@ async function logAuditEvent(user, action, details, targetFile, reqIp = "127.0.0
   }
   return entry;
 }
+function resolveActiveUserFromToken(token) {
+  if (!token || typeof token !== "string") return null;
+  const clean2 = token.trim();
+  if (!clean2) return null;
+  const session = activeSessions.get(clean2);
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) {
+    activeSessions.delete(clean2);
+    return null;
+  }
+  return session.user;
+}
 function authenticateToken(req, res, next) {
   const authHeader = req.headers["authorization"];
   const tokenHeader = req.headers["x-user-token"] || authHeader && authHeader.split(" ")[1];
@@ -3684,15 +3696,14 @@ function authenticateToken(req, res, next) {
       message: "Meharbani farma kar login karein taake aapka personal profile load ho sakay."
     });
   }
-  const session = activeSessions.get(tokenHeader);
-  if (!session || session.expiresAt < Date.now()) {
-    if (session) activeSessions.delete(tokenHeader);
+  const user = resolveActiveUserFromToken(tokenHeader);
+  if (!user) {
     return res.status(401).json({
       error: "Session Expired",
       message: "Aapka session khatam ho chuka hai, baraye mehrbani dobara login karein."
     });
   }
-  req.user = session.user;
+  req.user = user;
   next();
 }
 function requireAdmin(req, res, next) {
@@ -4471,10 +4482,11 @@ var SCRIPT_PROVIDER_CATALOG = [
     name: "Google Gemini",
     envHint: "GEMINI_API_KEY",
     versions: [
-      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash", tier: "balanced", note: "Fast multi-scene Roman Urdu storyteller (Recommended)" },
-      { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite", tier: "fast", note: "Ultra-fast 3s JSON & idea discovery engine" },
-      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", tier: "fast", note: "Lightweight high-quota backup (~4s)" },
-      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", tier: "flagship", note: "Deep reasoning JSON architect (slower preview)" },
+      { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite", tier: "fast", note: "Ultra-fast reliable JSON storyteller (Recommended)" },
+      { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash Lite", tier: "fast", note: "Fast backup JSON & idea discovery engine" },
+      { id: "gemini-helium", label: "Gemini Helium (Flash 4)", tier: "balanced", note: "High-quality creative Roman Urdu writer" },
+      { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash", tier: "balanced", note: "Multi-scene backup (may spike on demand)" },
+      { id: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", tier: "flagship", note: "Deep reasoning JSON architect (slower / high demand)" },
       { id: "gemini-3.7-flash", label: "Gemini 3.7 Flash", tier: "balanced", note: "Long-context director output backup" },
       { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", tier: "fast", note: "Structured story output backup" },
       { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash", tier: "balanced", note: "10-scene JSON backup engine" }
@@ -4518,7 +4530,19 @@ var SCRIPT_PROVIDER_CATALOG = [
 
 // server_script_providers.ts
 var RECENT_HEALTHY_MODELS = /* @__PURE__ */ new Map();
+var RECENT_FAILED_MODELS = /* @__PURE__ */ new Map();
 var HEALTHY_CACHE_TTL_MS = 10 * 60 * 1e3;
+var FAILED_COOLDOWN_MS = 3 * 60 * 1e3;
+function isModelInCooldown(provider, model) {
+  const key = `${provider}:${model}`;
+  const ts = RECENT_FAILED_MODELS.get(key);
+  if (!ts) return false;
+  if (Date.now() - ts > FAILED_COOLDOWN_MS) {
+    RECENT_FAILED_MODELS.delete(key);
+    return false;
+  }
+  return true;
+}
 function getRecentlyHealthyModel(provider) {
   const rec = RECENT_HEALTHY_MODELS.get(provider);
   if (!rec) return null;
@@ -4653,21 +4677,19 @@ async function callGeminiModel(model, prompt, temperature, maxTokens, timeoutMs)
     apiKey: key,
     httpOptions: { headers: { "User-Agent": "aistudio-build" } }
   });
-  const isGemini4 = model.startsWith("gemini-4-");
-  const isGemini31Lite = model === "gemini-3.1-flash-lite";
+  const isGemini4OrHelium = model.startsWith("gemini-4-") || model === "gemini-helium";
+  const isLite = model.includes("lite");
   const config = {
     responseMimeType: "application/json",
     maxOutputTokens: maxTokens
   };
-  if (isGemini4) {
+  if (isGemini4OrHelium) {
     config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
-  } else if (isGemini31Lite) {
+  } else if (isLite) {
     config.thinkingConfig = { thinkingLevel: ThinkingLevel.MINIMAL };
   } else {
     config.temperature = temperature;
-    if (!model.includes("lite") && !model.startsWith("gemini-3.")) {
-      config.thinkingConfig = { thinkingBudget: 0 };
-    }
+    config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
   }
   const promise = ai.models.generateContent({
     model,
@@ -4820,8 +4842,8 @@ async function generateScriptJsonWithProviders(options) {
     autoFailover = true,
     temperature = 0.85,
     maxTokens = 16384,
-    timeoutMs = 15e3,
-    maxTotalMs = 38e3,
+    timeoutMs = 2e4,
+    maxTotalMs = 55e3,
     validate
   } = options;
   const queue = [];
@@ -4878,16 +4900,22 @@ async function generateScriptJsonWithProviders(options) {
       }
     }
   }
+  const activeQueue = [
+    ...queue.filter((item) => !isModelInCooldown(item.provider, item.model)),
+    ...queue.filter((item) => isModelInCooldown(item.provider, item.model))
+  ];
   const attempts = [];
   let lastErr = null;
   const deadline = Date.now() + maxTotalMs;
-  for (let i = 0; i < queue.length; i++) {
+  for (let i = 0; i < activeQueue.length; i++) {
     const remainingMs = deadline - Date.now();
     if (i > 0 && remainingMs < 3500) {
       break;
     }
-    const perAttemptTimeout = Math.min(timeoutMs, Math.max(4e3, remainingMs));
-    const { provider, model } = queue[i];
+    const hasBackup = i < activeQueue.length - 1;
+    const maxAllowedThisAttempt = hasBackup ? Math.max(8e3, remainingMs - 1e4) : remainingMs;
+    const perAttemptTimeout = Math.min(timeoutMs, Math.max(4e3, maxAllowedThisAttempt));
+    const { provider, model } = activeQueue[i];
     const started = Date.now();
     try {
       let rawText = "";
@@ -4908,6 +4936,7 @@ async function generateScriptJsonWithProviders(options) {
         validate(parsed);
       }
       RECENT_HEALTHY_MODELS.set(provider, { model, ts: Date.now() });
+      RECENT_FAILED_MODELS.delete(`${provider}:${model}`);
       attempts.push({
         provider,
         model,
@@ -4924,6 +4953,9 @@ async function generateScriptJsonWithProviders(options) {
     } catch (err) {
       lastErr = err;
       const msg = String(err?.message || "Unknown error").slice(0, 220);
+      if (/timeout|503|429|high demand|overloaded|unavailable/i.test(msg)) {
+        RECENT_FAILED_MODELS.set(`${provider}:${model}`, Date.now());
+      }
       attempts.push({
         provider,
         model,
@@ -11541,12 +11573,12 @@ function buildAdaptiveTypewriterAssFile(lines, safeRect, partDurationSec, stylin
   const boxScale = Math.min(1.14, Math.max(0.58, Math.min(innerW / 540, innerH / 760)));
   const spacing = Math.max(0.85, Math.min(1.16, Number(styling.spacingScale || 1)));
   const prepared = lines.filter((l) => String(l.text || "").trim().length > 0).map((spec) => {
-    const fs12 = Math.max(17, Math.round(spec.fontSize * boxScale));
-    const approxCharPx = fs12 * (spec.bold ? 0.54 : 0.49);
+    const fs14 = Math.max(17, Math.round(spec.fontSize * boxScale));
+    const approxCharPx = fs14 * (spec.bold ? 0.54 : 0.49);
     const maxChars = Math.max(14, Math.floor(innerW / approxCharPx));
     const wrapped = wrapLines(spec.text, maxChars);
-    const lineHeight = Math.round(fs12 * 1.18 * spacing);
-    return { spec, fs: fs12, wrapped, lineHeight, totalH: wrapped.length * lineHeight };
+    const lineHeight = Math.round(fs14 * 1.18 * spacing);
+    return { spec, fs: fs14, wrapped, lineHeight, totalH: wrapped.length * lineHeight };
   });
   const sumHeights = prepared.reduce((acc, item) => acc + item.totalH + Math.round(item.fs * 0.25), 0);
   const compress = sumHeights > innerH ? innerH * 0.94 / sumHeights : 1;
@@ -11554,13 +11586,13 @@ function buildAdaptiveTypewriterAssFile(lines, safeRect, partDurationSec, stylin
   const minSlotY = safeRect.y + padY;
   const maxSlotY = safeRect.y + safeRect.h - padY;
   for (const item of prepared) {
-    const fs12 = Math.max(15, Math.round(item.fs * compress));
-    const lineHeight = Math.round(fs12 * 1.16 * spacing);
+    const fs14 = Math.max(15, Math.round(item.fs * compress));
+    const lineHeight = Math.round(fs14 * 1.16 * spacing);
     const blockCenterY = Math.round(minSlotY + item.spec.slotY * (maxSlotY - minSlotY));
     const halfBlockH = (item.wrapped.length - 1) * lineHeight / 2;
     const clampedCenterY = Math.max(
-      minSlotY + halfBlockH + fs12 * 0.5,
-      Math.min(maxSlotY - halfBlockH - fs12 * 0.5, blockCenterY)
+      minSlotY + halfBlockH + fs14 * 0.5,
+      Math.min(maxSlotY - halfBlockH - fs14 * 0.5, blockCenterY)
     );
     const startY = Math.round(clampedCenterY - halfBlockH);
     const totalChars = Math.max(1, item.wrapped.join("").length);
@@ -11582,7 +11614,7 @@ function buildAdaptiveTypewriterAssFile(lines, safeRect, partDurationSec, stylin
       const tStart = formatAssTime(item.spec.revealOffsetSec);
       const tEnd = formatAssTime(partDurationSec);
       const outlineHex = getRelativeLuminance(hexToRgbTuple(styling.textColor, [255, 255, 255])) > 140 ? "&H00091410&" : "&H55FFFFFF&";
-      const prefix = `{\\an5\\pos(${centerX},${yPos})\\fn${fontNameSerif}\\fs${fs12}${styleTags}\\1c${colorTag}\\3c${outlineHex}\\bord2.0\\shad1.2\\fad(120,250)}`;
+      const prefix = `{\\an5\\pos(${centerX},${yPos})\\fn${fontNameSerif}\\fs${fs14}${styleTags}\\1c${colorTag}\\3c${outlineHex}\\bord2.0\\shad1.2\\fad(120,250)}`;
       events.push(`Dialogue: 0,${tStart},${tEnd},Default,,0,0,0,,${prefix}${animatedChars}`);
     });
   }
@@ -14361,6 +14393,11 @@ function registerYouTubePluginsRoutes(app2) {
   });
 }
 
+// server_master_pipeline.ts
+import fs11 from "node:fs";
+import path11 from "node:path";
+import crypto3 from "node:crypto";
+
 // src/data/category_story_modules.json
 var category_story_modules_default = {
   _meta: {
@@ -14902,10 +14939,1558 @@ function getBeatsForCategory(categoryId, totalScenes = 10, seedTopic = "") {
   return [hookBeat, ...resultMiddles, ctaBeat];
 }
 
+// server_master_pipeline.ts
+var STUDIO_STATE_FILE3 = path11.join(path11.resolve(process.cwd(), "data"), "studio", "studio-state.json");
+function generateAutoThumbnailV345(params) {
+  const isIT = params.channelId.toLowerCase().includes("itcafeteria");
+  const channelName = isIT ? "IT Cafeteria" : "Beauty Hub";
+  const presenter = isIT ? "Waqar Majeed" : "Mehr Zadi";
+  const characterTag = params.characterTag || (isIT ? "@WM25-1" : "@MZ22-1");
+  const identity = getThumbnailIdentity(channelName, presenter);
+  const [line1, line2] = splitHeadline(params.title);
+  const subBanner = isIT ? "MUST TRY" : "PRO TIP";
+  const hologram = `3D floating holographic interface showcasing "${params.title.slice(0, 60)}" inside the centered 60% safe area with crisp neon-cyan edges`;
+  const prompt = buildMasterThumbnailPrompt({
+    channelName: identity.channelName,
+    presenter: identity.presenter,
+    tagline: identity.tagline,
+    deskProps: identity.deskProps,
+    line1,
+    line2,
+    subBanner,
+    hologram,
+    characterTag,
+    hasReferenceImage: true
+  });
+  return {
+    specVersion: "v3.45",
+    frameRatio: "9:16",
+    safeMargins: { top: "20%", bottom: "20%", middleSafeArea: "60%" },
+    characterTag,
+    line1,
+    line2,
+    subBanner,
+    prompt
+  };
+}
+var DATA_ROOT3 = path11.resolve(process.cwd(), "data");
+var TENANTS_DIR = path11.join(DATA_ROOT3, "tenants");
+var OWNERSHIP_FILE = path11.join(TENANTS_DIR, "_channel-ownership.json");
+var HEALING_MEMORY_FILE = path11.join(DATA_ROOT3, "agent", "self-healing-memory.json");
+var LOCKS_FILE = path11.join(DATA_ROOT3, "agent", "exclusive-locks.json");
+function ensureDir(dir) {
+  if (!fs11.existsSync(dir)) fs11.mkdirSync(dir, { recursive: true });
+}
+function readJson(filePath, fallback) {
+  try {
+    if (fs11.existsSync(filePath)) {
+      return JSON.parse(fs11.readFileSync(filePath, "utf-8"));
+    }
+  } catch {
+  }
+  return fallback;
+}
+function writeJsonAtomic(filePath, data) {
+  ensureDir(path11.dirname(filePath));
+  const tmp = `${filePath}.${crypto3.randomBytes(4).toString("hex")}.tmp`;
+  fs11.writeFileSync(tmp, JSON.stringify(data, null, 2) + "\n", { mode: 384 });
+  fs11.renameSync(tmp, filePath);
+}
+function sanitizeId(raw, fallback) {
+  const cleaned = String(raw || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 48);
+  return cleaned || fallback;
+}
+function extractToken(req) {
+  const xToken = String(req.headers["x-user-token"] || "").trim();
+  if (xToken) return xToken;
+  const auth = String(req.headers["authorization"] || "").trim();
+  if (auth.toLowerCase().startsWith("bearer ")) return auth.slice(7).trim();
+  return "";
+}
+function getEnvReadiness() {
+  return {
+    creatomateConfigured: Boolean((process.env.CREATOMATE_API_KEY || "").trim()),
+    shotstackConfigured: Boolean((process.env.SHOTSTACK_API_KEY || "").trim()),
+    youtubeOAuthConfigured: Boolean(
+      (process.env.GOOGLE_CLIENT_ID || "").trim() && (process.env.GOOGLE_CLIENT_SECRET || "").trim()
+    ),
+    geminiConfigured: Boolean((process.env.GEMINI_API_KEY || "").trim())
+  };
+}
+function tenantDir(tenantId, channelId) {
+  const safeTenant = sanitizeId(tenantId, "unknown");
+  if (!channelId) return path11.join(TENANTS_DIR, safeTenant);
+  return path11.join(TENANTS_DIR, safeTenant, "channels", sanitizeId(channelId, "default"));
+}
+function verifyTenantPreFlight(req, rawChannelId, action, options = {}) {
+  const channelId = sanitizeId(rawChannelId || "itcafeteria", "itcafeteria");
+  const token = extractToken(req);
+  const sessionUser = resolveActiveUserFromToken(token);
+  const envReadiness = getEnvReadiness();
+  if (!sessionUser) {
+    if (options.requireStrictAuth !== false) {
+      recordSelfHealingAudit({
+        tenantId: "unauthenticated",
+        channelId,
+        stage: action,
+        ok: false,
+        summary: `Pre-flight auth lock blocked "${action}" on channel "${channelId}" \u2014 missing or expired user token.`,
+        errorMessage: "AUTH_TOKEN_MISSING"
+      });
+      return {
+        ok: false,
+        statusCode: 401,
+        error: "Pre-flight Auth Lock: Valid user session token required (x-user-token or Bearer token). Cross-account actions blocked.",
+        tenantId: "unauthenticated",
+        channelId,
+        user: { id: "", username: "", role: "", authSource: "missing" },
+        envReadiness
+      };
+    }
+  }
+  const user = sessionUser;
+  const tenantId = sanitizeId(user.id, "user");
+  const ownership = readJson(OWNERSHIP_FILE, {});
+  const existing = ownership[channelId];
+  if (existing && existing.ownerUserId !== tenantId && user.role !== "admin") {
+    recordSelfHealingAudit({
+      tenantId,
+      channelId,
+      stage: action,
+      ok: false,
+      summary: `CROSS-TENANT VIOLATION BLOCKED: user "${user.username}" attempted "${action}" on channel "${channelId}" owned by "${existing.ownerUsername}".`,
+      errorMessage: "CROSS_TENANT_BLOCKED"
+    });
+    return {
+      ok: false,
+      statusCode: 403,
+      error: `Cross-tenant isolation lock: Channel "${channelId}" belongs to another account. Credentials and data are strictly isolated.`,
+      tenantId,
+      channelId,
+      user: { id: user.id, username: user.username, role: user.role, authSource: "session_token" },
+      envReadiness
+    };
+  }
+  if (!existing) {
+    ownership[channelId] = {
+      ownerUserId: tenantId,
+      ownerUsername: user.username,
+      claimedAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    writeJsonAtomic(OWNERSHIP_FILE, ownership);
+  }
+  return {
+    ok: true,
+    statusCode: 200,
+    tenantId,
+    channelId,
+    user: { id: user.id, username: user.username, role: user.role, authSource: "session_token" },
+    envReadiness
+  };
+}
+function loadLocks() {
+  const raw = readJson(LOCKS_FILE, {});
+  const now = Date.now();
+  const pruned = {};
+  for (const [k, lock] of Object.entries(raw)) {
+    if (lock && Date.parse(lock.expiresAt) > now) {
+      pruned[k] = lock;
+    }
+  }
+  return pruned;
+}
+function saveLocks(locks) {
+  writeJsonAtomic(LOCKS_FILE, locks);
+}
+function acquireExclusiveLock(params) {
+  const scope = params.scope ? `:${sanitizeId(params.scope, "run")}` : "";
+  const key = `${params.kind}:${sanitizeId(params.tenantId, "global")}:${sanitizeId(params.channelId, "itcafeteria")}${scope}`;
+  const locks = loadLocks();
+  const existing = locks[key];
+  if (existing) {
+    existing.suppressedTriggers = (existing.suppressedTriggers || 0) + 1;
+    locks[key] = existing;
+    saveLocks(locks);
+    return { acquired: false, lock: existing, suppressed: true };
+  }
+  const now = Date.now();
+  const ttl = params.ttlMs ?? (params.kind === "golive" ? 30 * 60 * 1e3 : 5 * 60 * 1e3);
+  const lock = {
+    key,
+    kind: params.kind,
+    tenantId: sanitizeId(params.tenantId, "global"),
+    channelId: sanitizeId(params.channelId, "itcafeteria"),
+    ownerUsername: params.ownerUsername,
+    topic: params.topic,
+    sessionId: crypto3.randomBytes(8).toString("hex"),
+    acquiredAt: new Date(now).toISOString(),
+    heartbeatAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + ttl).toISOString(),
+    suppressedTriggers: 0
+  };
+  locks[key] = lock;
+  saveLocks(locks);
+  return { acquired: true, lock, suppressed: false };
+}
+function releaseExclusiveLock(params) {
+  const scope = params.scope ? `:${sanitizeId(params.scope, "run")}` : "";
+  const key = `${params.kind}:${sanitizeId(params.tenantId, "global")}:${sanitizeId(params.channelId, "itcafeteria")}${scope}`;
+  const locks = loadLocks();
+  if (!locks[key]) return false;
+  delete locks[key];
+  saveLocks(locks);
+  return true;
+}
+function getActiveGoLiveLock(tenantId, channelId) {
+  const key = `golive:${sanitizeId(tenantId, "global")}:${sanitizeId(channelId, "itcafeteria")}`;
+  const locks = loadLocks();
+  return locks[key] || null;
+}
+function diagnoseExecutionFailure(errorMessage) {
+  const msg = String(errorMessage || "");
+  if (/AUTH_TOKEN_MISSING|token|401|expired/i.test(msg)) {
+    return {
+      errorCode: "AUTH_TOKEN_MISSING",
+      rootCause: "Request executed without a valid active user session token.",
+      remediationScript: "POST /api/auth/login to obtain fresh x-user-token; verify AuthGate attaches Authorization: Bearer <token>."
+    };
+  }
+  if (/CROSS_TENANT_BLOCKED|ownership|403/i.test(msg)) {
+    return {
+      errorCode: "CROSS_TENANT_BLOCKED",
+      rootCause: "Attempted cross-account access to credentials, cache, or queue owned by another user.",
+      remediationScript: "Switch active user profile to the channel owner or select a channel owned by the current authenticated tenant."
+    };
+  }
+  if (/LOCK_CONFLICT|golive.*active|duplicate trigger|409/i.test(msg)) {
+    return {
+      errorCode: "LOCK_CONFLICT",
+      rootCause: "Secondary Go Live or duplicate pipeline stage trigger collided with an active exclusive lock.",
+      remediationScript: "Suppress secondary trigger. Wait for active lock completion or call POST /api/golive/lock/release only if host confirmed stop."
+    };
+  }
+  if (/timeout|503|high demand|overloaded/i.test(msg)) {
+    return {
+      errorCode: "GEMINI_TIMEOUT_OR_503",
+      rootCause: "Upstream AI model experienced latency spike or 503 high demand.",
+      remediationScript: "Cooldown failing model for 3m in server_script_providers.ts and route directly to gemini-3.5-flash-lite / gemini-3.1-flash-lite."
+    };
+  }
+  if (/CREATOMATE|SHOTSTACK|MISSING_RENDER_API_KEY/i.test(msg)) {
+    return {
+      errorCode: "MISSING_RENDER_API_KEY",
+      rootCause: "External programmatic video assembly key is not set in server environment variables.",
+      remediationScript: "Set CREATOMATE_API_KEY or SHOTSTACK_API_KEY in server env secrets; dispatch stored Stage 3 JSON directives once configured."
+    };
+  }
+  if (/STAGING_UNAPPROVED|confirm/i.test(msg)) {
+    return {
+      errorCode: "STAGING_UNAPPROVED",
+      rootCause: "Blocked publish attempt without explicit single-click human authorization.",
+      remediationScript: "Review staged metadata in Stage 4 Staging Area and submit POST /api/pipeline/stage4-staging/:id/authorize with confirmedByHuman: true."
+    };
+  }
+  return {
+    errorCode: "RUNTIME_ANOMALY",
+    rootCause: `Unhandled execution fault: ${msg.slice(0, 140) || "Unknown"}`,
+    remediationScript: "Inspect data/agent/self-healing-memory.json recentLogs, validate request payload schema, and retry idempotent stage."
+  };
+}
+function loadHealingMemory() {
+  return readJson(HEALING_MEMORY_FILE, {
+    lastUpdated: (/* @__PURE__ */ new Date()).toISOString(),
+    totalAudits: 0,
+    totalFailures: 0,
+    successfulPatterns: [],
+    failurePatterns: [],
+    recentLogs: []
+  });
+}
+function recordSelfHealingAudit(params) {
+  const mem = loadHealingMemory();
+  const diag = params.ok ? null : diagnoseExecutionFailure(params.errorMessage || params.summary);
+  const entry = {
+    id: `aud-${Date.now()}-${crypto3.randomBytes(2).toString("hex")}`,
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    tenantId: sanitizeId(params.tenantId, "system"),
+    channelId: sanitizeId(params.channelId, "itcafeteria"),
+    stage: params.stage,
+    ok: params.ok,
+    summary: params.summary,
+    ...diag ? { errorCode: diag.errorCode, rootCause: diag.rootCause, remediationScript: diag.remediationScript } : {}
+  };
+  mem.totalAudits += 1;
+  mem.lastUpdated = entry.timestamp;
+  mem.recentLogs = [entry, ...mem.recentLogs].slice(0, 80);
+  if (params.ok) {
+    const key = `${entry.stage}:${entry.channelId}`;
+    const existing = mem.successfulPatterns.find((p) => p.key === key);
+    if (existing) {
+      existing.count += 1;
+      existing.summary = params.summary;
+      existing.lastSeenAt = entry.timestamp;
+    } else {
+      mem.successfulPatterns.unshift({
+        key,
+        stage: entry.stage,
+        channelId: entry.channelId,
+        summary: params.summary,
+        count: 1,
+        lastSeenAt: entry.timestamp
+      });
+      mem.successfulPatterns = mem.successfulPatterns.slice(0, 40);
+    }
+  } else if (diag) {
+    mem.totalFailures += 1;
+    const existing = mem.failurePatterns.find((p) => p.errorCode === diag.errorCode);
+    if (existing) {
+      existing.count += 1;
+      existing.lastSeenAt = entry.timestamp;
+    } else {
+      mem.failurePatterns.unshift({
+        errorCode: diag.errorCode,
+        rootCause: diag.rootCause,
+        remediationScript: diag.remediationScript,
+        count: 1,
+        lastSeenAt: entry.timestamp
+      });
+      mem.failurePatterns = mem.failurePatterns.slice(0, 30);
+    }
+  }
+  writeJsonAtomic(HEALING_MEMORY_FILE, mem);
+  if (params.tenantId && params.tenantId !== "unauthenticated" && params.tenantId !== "system") {
+    const tenantAuditFile = path11.join(tenantDir(params.tenantId), "audit-log.json");
+    const tenantLogs = readJson(tenantAuditFile, []);
+    writeJsonAtomic(tenantAuditFile, [entry, ...tenantLogs].slice(0, 60));
+  }
+  return entry;
+}
+function buildRedactedShotstackCurl(payload) {
+  const escaped = JSON.stringify(payload).replace(/'/g, "'\\''");
+  return `curl -X POST https://api.shotstack.io/stage/render -H "Content-Type: application/json" -H "x-api-key: $SHOTSTACK_API_KEY" -d '${escaped}'`;
+}
+function buildCreatomateDirective(params) {
+  const width = params.aspectRatio === "16:9" ? 1920 : 1080;
+  const height = params.aspectRatio === "16:9" ? 1080 : 1920;
+  return {
+    provider: "creatomate",
+    output_format: "mp4",
+    width,
+    height,
+    frame_rate: 30,
+    elements: params.scenes.map((scene, idx) => ({
+      type: "composition",
+      track: 1,
+      time: idx * scene.durationSec,
+      duration: scene.durationSec,
+      elements: [
+        {
+          type: "text",
+          text: scene.dialogue.slice(0, 140),
+          y: params.aspectRatio === "16:9" ? "82%" : "76%",
+          width: "88%",
+          font_family: "Inter",
+          fill_color: "#FFFFFF",
+          background_color: "rgba(2,6,23,0.72)"
+        },
+        {
+          type: "text",
+          text: `SCENE ${scene.num}: ${scene.visual.slice(0, 70)}`,
+          y: "14%",
+          width: "88%",
+          font_family: "Inter",
+          fill_color: "#38BDF8"
+        }
+      ]
+    })),
+    metadata: { title: params.title, generatedBy: "IT Cafeteria 4-Stage Pipeline (Directives Only)" }
+  };
+}
+function buildShotstackDirective(params) {
+  return {
+    provider: "shotstack",
+    timeline: {
+      background: "#020617",
+      tracks: [
+        {
+          clips: params.scenes.map((scene, idx) => ({
+            asset: {
+              type: "title",
+              text: scene.dialogue.slice(0, 120),
+              style: "minimal",
+              size: "small"
+            },
+            start: idx * scene.durationSec,
+            length: scene.durationSec,
+            effect: "fadeInFadeOut"
+          }))
+        }
+      ]
+    },
+    output: {
+      format: "mp4",
+      resolution: "hd",
+      aspectRatio: params.aspectRatio
+    },
+    metadata: { title: params.title, generatedBy: "IT Cafeteria 4-Stage Pipeline (Directives Only)" }
+  };
+}
+function registerMasterPipelineRoutes(app2) {
+  app2.get("/api/pipeline/preflight", (req, res) => {
+    const channelId = String(req.query.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "preflight_check");
+    if (!check.ok) {
+      return res.status(check.statusCode).json({ ok: false, error: check.error, envReadiness: check.envReadiness });
+    }
+    res.json({ ok: true, preflight: check });
+  });
+  app2.post("/api/pipeline/stage1-research", async (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage1_research");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const lockRes = acquireExclusiveLock({
+      kind: "pipeline_stage",
+      scope: "stage1",
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      ownerUsername: check.user.username
+    });
+    if (!lockRes.acquired) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage1_research",
+        ok: false,
+        summary: `Duplicate Stage 1 trigger suppressed for ${check.channelId}.`,
+        errorMessage: "LOCK_CONFLICT"
+      });
+      return res.status(409).json({ ok: false, error: "Stage 1 already running for this channel.", suppressed: true, lock: lockRes.lock });
+    }
+    try {
+      const categoryId = Number(req.body?.categoryId) || 7;
+      const niche = String(req.body?.niche || "Tech");
+      const channelName = String(req.body?.channelName || check.channelId);
+      const searchQuery = String(req.body?.searchQuery || "");
+      const batch = await pickNextResearchBatch({
+        channelId: `${check.tenantId}__${check.channelId}`,
+        categoryId,
+        aspectRatio: categoryId === 9 ? "16:9" : "9:16",
+        profileNiche: niche,
+        channelName,
+        searchQuery
+      });
+      const cacheFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage1-research-cache.json");
+      const cachePayload = {
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        categoryId,
+        cachedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        patternUsed: batch.patternUsed,
+        topics: batch.topics
+      };
+      writeJsonAtomic(cacheFile, cachePayload);
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage1_research",
+        ok: true,
+        summary: `Cached ${batch.topics.length} isolated research topics for Cat ${categoryId} (${batch.patternUsed.name}).`
+      });
+      res.json({ ok: true, stage: 1, isolationScope: `${check.tenantId}/${check.channelId}`, cache: cachePayload });
+    } catch (err) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage1_research",
+        ok: false,
+        summary: `Stage 1 failed: ${err?.message || "Unknown error"}`,
+        errorMessage: err?.message
+      });
+      res.status(500).json({ ok: false, error: err?.message || "Stage 1 research failed" });
+    } finally {
+      releaseExclusiveLock({ kind: "pipeline_stage", scope: "stage1", tenantId: check.tenantId, channelId: check.channelId });
+    }
+  });
+  app2.post("/api/pipeline/stage2-script", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage2_script");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const categoryId = Number(req.body?.categoryId) || 1;
+    const topic = String(req.body?.topic || "").trim();
+    if (!topic) {
+      return res.status(400).json({ ok: false, error: "Topic required hai for Stage 2 scripting directives." });
+    }
+    const totalScenes = Math.min(Math.max(Number(req.body?.sceneCount) || 10, 4), 20);
+    const mod = resolveEffectiveCategory(categoryId, topic);
+    const beats = getBeatsForCategory(categoryId, totalScenes, topic);
+    const aspectRatio = mod.aspect_ratio === "16:9" || categoryId === 9 ? "16:9" : "9:16";
+    const scenes = beats.map((beat, idx) => {
+      const dialogue = idx === 0 ? `${topic} ka woh hidden tareeqa jo aksar log miss kar dete hain \u2014 pehle live result screen par dekhein aur end tak dekhein.` : idx === beats.length - 1 ? `Aap ${topic} mein simple step-by-step trick ya advanced pro workflow prefer karte hain? Comment mein batayein, save karein aur agle episode ke liye subscribe karein!` : `Step ${idx}: ${beat} \u2014 "${topic}" ke exact menu option aur verified setting ko step-by-step follow karein aur live output foran apni screen par check karein.`;
+      const words = dialogue.split(/\s+/).filter(Boolean).length;
+      return {
+        num: idx + 1,
+        durationSec: 10,
+        words,
+        wordsPerSec: Number((words / 10).toFixed(2)),
+        purpose: beat,
+        dialogue,
+        visual: `${mod.visual_mode} \u2014 ${beat} focused screen/camera beat for ${topic}`
+      };
+    });
+    const thumbnail = generateAutoThumbnailV345({
+      channelId: check.channelId,
+      title: topic,
+      categoryName: mod.name,
+      characterTag: req.body?.characterTag ? String(req.body.characterTag) : void 0
+    });
+    const avgWps = Number(
+      (scenes.reduce((sum, s) => sum + s.wordsPerSec, 0) / Math.max(scenes.length, 1)).toFixed(2)
+    );
+    const directivePackage = {
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      categoryId,
+      categoryName: mod.name,
+      aspectRatio,
+      title: topic.slice(0, 65),
+      outputMode: "LLM_DIRECTIVES_ONLY",
+      dialogueTone: mod.dialogue_tone,
+      cadenceSpec: { targetWordsPerSec: 2.7, avgWordsPerSec: avgWps, exactSceneDurationSec: 10 },
+      thumbnail,
+      scenes,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const stage2File = path11.join(tenantDir(check.tenantId, check.channelId), "stage2-script-directives.json");
+    writeJsonAtomic(stage2File, directivePackage);
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "stage2_script",
+      ok: true,
+      summary: `Generated ${scenes.length} Cat-${categoryId} directives (10s each, ${avgWps} w/s) + v3.45 thumbnail (${thumbnail.characterTag}).`
+    });
+    res.json({ ok: true, stage: 2, directives: directivePackage });
+  });
+  app2.post("/api/pipeline/stage3-video", async (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage3_video");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const provider = req.body?.provider === "creatomate" ? "creatomate" : "shotstack";
+    const stage2File = path11.join(tenantDir(check.tenantId, check.channelId), "stage2-script-directives.json");
+    const savedDirectives = readJson(stage2File, null);
+    const title = String(req.body?.title || savedDirectives?.title || "").trim();
+    const scenes = Array.isArray(req.body?.scenes) && req.body.scenes.length > 0 ? req.body.scenes : Array.isArray(savedDirectives?.scenes) ? savedDirectives.scenes : [];
+    const aspectRatio = req.body?.aspectRatio === "16:9" || savedDirectives?.aspectRatio === "16:9" ? "16:9" : "9:16";
+    if (!title || scenes.length === 0) {
+      return res.status(400).json({ ok: false, error: "Stage 2 script directives required before Stage 3 video assembly." });
+    }
+    const normalizedScenes = scenes.map((s, i) => ({
+      num: Number(s.num) || i + 1,
+      durationSec: Math.max(3, Math.min(20, Number(s.durationSec) || 10)),
+      dialogue: String(s.dialogue || "").trim(),
+      visual: String(s.visual || "").trim()
+    }));
+    const payload = provider === "shotstack" ? buildShotstackDirective({ title, aspectRatio, scenes: normalizedScenes }) : buildCreatomateDirective({ title, aspectRatio, scenes: normalizedScenes });
+    const apiKey = provider === "shotstack" ? (process.env.SHOTSTACK_API_KEY || "").trim() : (process.env.CREATOMATE_API_KEY || "").trim();
+    let renderStatus = "directive_ready_needs_api_key";
+    let renderJobId;
+    if (apiKey) {
+      try {
+        const endpoint = provider === "shotstack" ? "https://api.shotstack.io/stage/render" : "https://api.creatomate.com/v1/renders";
+        const headers = provider === "shotstack" ? { "Content-Type": "application/json", "x-api-key": apiKey } : { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` };
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(1e4)
+        });
+        if (resp.ok) {
+          const json = await resp.json().catch(() => ({}));
+          renderJobId = String(json?.id || json?.response?.id || json?.[0]?.id || "submitted");
+          renderStatus = "queued_external";
+        }
+      } catch (err) {
+        recordSelfHealingAudit({
+          tenantId: check.tenantId,
+          channelId: check.channelId,
+          stage: "stage3_video",
+          ok: false,
+          summary: `${provider} API dispatch failed: ${err?.message || "Network error"}`,
+          errorMessage: err?.message
+        });
+      }
+    } else {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage3_video",
+        ok: true,
+        summary: `Prepared ${provider} JSON render directive (${normalizedScenes.length} scenes, ${aspectRatio}). Add ${provider.toUpperCase()}_API_KEY to dispatch live.`
+      });
+    }
+    const stage3File = path11.join(tenantDir(check.tenantId, check.channelId), "stage3-render-directive.json");
+    const result = {
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      provider,
+      renderStatus,
+      renderJobId,
+      aspectRatio,
+      title,
+      payload,
+      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    writeJsonAtomic(stage3File, result);
+    res.json({ ok: true, stage: 3, assembly: result });
+  });
+  app2.post("/api/pipeline/publish-to-staging", async (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "publish_to_staging");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const lockRes = acquireExclusiveLock({
+      kind: "pipeline_stage",
+      scope: "stage3_publish",
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      ownerUsername: check.user.username,
+      ttlMs: 3e4
+    });
+    if (!lockRes.acquired) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "publish_to_staging",
+        ok: false,
+        summary: `Suppressed duplicate Stage 3 Publish trigger on "${check.channelId}".`,
+        errorMessage: "LOCK_CONFLICT"
+      });
+      return res.status(409).json({
+        ok: false,
+        suppressed: true,
+        error: "Stage 3 Publish already dispatching for this channel. Duplicate trigger suppressed.",
+        lock: lockRes.lock
+      });
+    }
+    try {
+      const title = String(req.body?.title || "").trim();
+      const rawScenes = Array.isArray(req.body?.scenes) ? req.body.scenes : [];
+      if (!title) {
+        return res.status(400).json({ ok: false, error: "Story title required before Stage 3 Shotstack dispatch." });
+      }
+      const aspectRatio = req.body?.aspectRatio === "16:9" ? "16:9" : "9:16";
+      const normalizedScenes = (rawScenes.length > 0 ? rawScenes : [{ num: 1, durationSec: 10, dialogue: title, visual: `Focused 10s visual for ${title}` }]).map((s, idx) => {
+        const dialogue = String(s.dialogue || s.script || title).trim();
+        const words = dialogue.split(/\s+/).filter(Boolean).length;
+        return {
+          num: Number(s.num) || idx + 1,
+          durationSec: 10,
+          words,
+          wordsPerSec: Number((words / 10).toFixed(2)),
+          dialogue,
+          visual: String(s.visual || `Scene ${idx + 1} visual beat for ${title}`).trim()
+        };
+      });
+      const avgWps = Number(
+        (normalizedScenes.reduce((sum, s) => sum + s.wordsPerSec, 0) / Math.max(normalizedScenes.length, 1)).toFixed(2)
+      );
+      const shotstackPayload = buildShotstackDirective({
+        title,
+        aspectRatio,
+        scenes: normalizedScenes
+      });
+      const curlCommand = buildRedactedShotstackCurl(shotstackPayload);
+      const apiKey = (process.env.SHOTSTACK_API_KEY || "").trim();
+      let renderStatus = "directive_ready_needs_api_key";
+      let renderJobId;
+      let dispatchNote = "SHOTSTACK_API_KEY not configured in server secrets; JSON directive & redacted cURL payload prepared for dispatch.";
+      if (apiKey) {
+        try {
+          const resp = await fetch("https://api.shotstack.io/stage/render", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-api-key": apiKey
+            },
+            body: JSON.stringify(shotstackPayload),
+            signal: AbortSignal.timeout(1e4)
+          });
+          if (resp.ok) {
+            const j = await resp.json().catch(() => ({}));
+            renderJobId = String(j?.id || j?.response?.id || "submitted");
+            renderStatus = "queued_external";
+            dispatchNote = `Dispatched to Shotstack API (render job ${renderJobId}).`;
+          } else {
+            dispatchNote = `Shotstack API returned HTTP ${resp.status}; directive retained safely in Staging Area.`;
+          }
+        } catch (err) {
+          dispatchNote = `Shotstack dispatch network warning: ${err?.message || "Timeout"}; directive retained safely in Staging Area.`;
+          recordSelfHealingAudit({
+            tenantId: check.tenantId,
+            channelId: check.channelId,
+            stage: "publish_to_staging",
+            ok: false,
+            summary: dispatchNote,
+            errorMessage: err?.message
+          });
+        }
+      }
+      const thumbnail = generateAutoThumbnailV345({
+        channelId: check.channelId,
+        title,
+        characterTag: req.body?.characterTag ? String(req.body.characterTag) : void 0
+      });
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const stagedItem = {
+        id: `stg-${Date.now()}-${crypto3.randomBytes(2).toString("hex")}`,
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        ownerUsername: check.user.username,
+        title: title.slice(0, 100),
+        description: String(
+          req.body?.description || `${title}
+
+Staged via Publish -> Shotstack Stage 3 Pipeline with v3.45 Thumbnail (${thumbnail.characterTag}).`
+        ).slice(0, 4e3),
+        tags: Array.isArray(req.body?.tags) && req.body.tags.length > 0 ? req.body.tags.slice(0, 15).map((t) => String(t)) : ["ITCafeteria", "Shorts"],
+        aspectRatio,
+        videoProvider: "shotstack",
+        renderStatus,
+        renderJobId,
+        status: "staged_pending_human_auth",
+        source: "stage3_publish",
+        scenesCount: normalizedScenes.length,
+        cadenceSpec: { targetWordsPerSec: 2.7, avgWordsPerSec: avgWps, exactSceneDurationSec: 10 },
+        thumbnail,
+        shotstackPayload,
+        curlCommand,
+        createdAt: now,
+        updatedAt: now
+      };
+      const stage3File = path11.join(tenantDir(check.tenantId, check.channelId), "stage3-render-directive.json");
+      writeJsonAtomic(stage3File, {
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        provider: "shotstack",
+        renderStatus,
+        renderJobId,
+        title,
+        aspectRatio,
+        payload: shotstackPayload,
+        curlCommand,
+        thumbnail,
+        createdAt: now
+      });
+      const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+      const existingItems = readJson(stagingFile, []);
+      writeJsonAtomic(stagingFile, [stagedItem, ...existingItems].slice(0, 100));
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "publish_to_staging",
+        ok: true,
+        summary: `Publish intercepted "${stagedItem.title}" (${normalizedScenes.length}x10s, ${avgWps} w/s) -> Shotstack (${renderStatus}) + v3.45 Thumbnail (${thumbnail.characterTag}) -> Staging Area.`
+      });
+      res.status(201).json({
+        ok: true,
+        stage: 4,
+        item: stagedItem,
+        shotstackConfigured: Boolean(apiKey),
+        youtubeOAuthConfigured: check.envReadiness.youtubeOAuthConfigured,
+        dispatchNote
+      });
+    } finally {
+      releaseExclusiveLock({
+        kind: "pipeline_stage",
+        scope: "stage3_publish",
+        tenantId: check.tenantId,
+        channelId: check.channelId
+      });
+    }
+  });
+  app2.get("/api/pipeline/stage4-staging", (req, res) => {
+    const channelId = String(req.query.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage4_list");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const items = readJson(stagingFile, []);
+    const hasOAuthCookie = String(req.headers.cookie || "").includes("itc_live_yt=");
+    res.json({
+      ok: true,
+      stage: 4,
+      items,
+      envReadiness: {
+        ...check.envReadiness,
+        hasOAuthCookie
+      },
+      activeGoLiveLock: getActiveGoLiveLock(check.tenantId, check.channelId)
+    });
+  });
+  app2.post("/api/pipeline/stage4-staging", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage4_enqueue");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const title = String(req.body?.title || "").trim();
+    if (!title) return res.status(400).json({ ok: false, error: "Title required to stage item." });
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const item = {
+      id: `stg-${Date.now()}-${crypto3.randomBytes(2).toString("hex")}`,
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      ownerUsername: check.user.username,
+      title: title.slice(0, 100),
+      description: String(req.body?.description || `${title}
+
+Staged for human verification before YouTube push.`).slice(0, 4e3),
+      tags: Array.isArray(req.body?.tags) ? req.body.tags.slice(0, 15).map((t) => String(t)) : ["ITCafeteria", "Shorts"],
+      aspectRatio: req.body?.aspectRatio === "16:9" ? "16:9" : "9:16",
+      videoProvider: req.body?.videoProvider === "creatomate" || req.body?.videoProvider === "shotstack" ? req.body.videoProvider : "directive_only",
+      renderStatus: req.body?.renderStatus === "queued_external" ? "queued_external" : "directive_ready_needs_api_key",
+      renderJobId: req.body?.renderJobId ? String(req.body.renderJobId) : void 0,
+      status: "staged_pending_human_auth",
+      createdAt: now,
+      updatedAt: now
+    };
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const items = readJson(stagingFile, []);
+    writeJsonAtomic(stagingFile, [item, ...items].slice(0, 100));
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "stage4_enqueue",
+      ok: true,
+      summary: `Staged "${item.title}" awaiting single-click human authorization (auto-publish blocked).`
+    });
+    res.status(201).json({ ok: true, item });
+  });
+  app2.post("/api/pipeline/stage4-staging/:id/authorize", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage4_authorize");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    if (req.body?.confirmedByHuman !== true) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage4_authorize",
+        ok: false,
+        summary: "Blocked Stage 4 authorization missing explicit confirmedByHuman flag.",
+        errorMessage: "STAGING_UNAPPROVED"
+      });
+      return res.status(400).json({ ok: false, error: "Single-click human confirmation (confirmedByHuman: true) required before publishing queue push." });
+    }
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const items = readJson(stagingFile, []);
+    const item = items.find((i) => i.id === req.params.id);
+    if (!item) return res.status(404).json({ ok: false, error: "Staged item not found in this tenant/channel scope." });
+    item.status = "authorized_for_youtube_queue";
+    item.authorizedAt = (/* @__PURE__ */ new Date()).toISOString();
+    item.authorizedBy = check.user.username;
+    item.updatedAt = item.authorizedAt;
+    writeJsonAtomic(stagingFile, items);
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "stage4_authorize",
+      ok: true,
+      summary: `Human (${check.user.username}) authorized "${item.title}" for YouTube Data API queue.`
+    });
+    res.json({
+      ok: true,
+      item,
+      youtubeOAuthConfigured: check.envReadiness.youtubeOAuthConfigured,
+      message: "Authorized by human. Ready for YouTube Data API push (no silent auto-upload)."
+    });
+  });
+  app2.post("/api/pipeline/stage4-staging/:id/reject", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage4_reject");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const items = readJson(stagingFile, []);
+    const item = items.find((i) => i.id === req.params.id);
+    if (!item) return res.status(404).json({ ok: false, error: "Staged item not found." });
+    item.status = "rejected";
+    item.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    writeJsonAtomic(stagingFile, items);
+    res.json({ ok: true, item });
+  });
+  app2.post("/api/pipeline/stage4-staging/:id/publish", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stage4_publish");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    if (req.body?.confirmedByHuman !== true) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "stage4_publish",
+        ok: false,
+        summary: "Blocked one-click Publish without explicit human confirmation.",
+        errorMessage: "STAGING_UNAPPROVED"
+      });
+      return res.status(400).json({ ok: false, error: "Explicit human click (confirmedByHuman: true) required to publish." });
+    }
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const items = readJson(stagingFile, []);
+    const item = items.find((i) => i.id === req.params.id);
+    if (!item) return res.status(404).json({ ok: false, error: "Staged item not found in this tenant/channel scope." });
+    const autoThumb = item.thumbnail || generateAutoThumbnailV345({ channelId: check.channelId, title: item.title });
+    const hasOAuthCookie = String(req.headers.cookie || "").includes("itc_live_yt=");
+    const hasRenderedMp4 = item.renderStatus === "queued_external" && Boolean(item.renderJobId);
+    item.status = "authorized_for_youtube_queue";
+    item.authorizedAt = (/* @__PURE__ */ new Date()).toISOString();
+    item.authorizedBy = check.user.username;
+    item.updatedAt = item.authorizedAt;
+    writeJsonAtomic(stagingFile, items);
+    const readyForDirectUpload = check.envReadiness.youtubeOAuthConfigured && hasOAuthCookie && hasRenderedMp4;
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "stage4_publish",
+      ok: true,
+      summary: readyForDirectUpload ? `Human (${check.user.username}) triggered YouTube Data API publish package for "${item.title}".` : `Human (${check.user.username}) authorized "${item.title}" for publish; awaiting ${!hasOAuthCookie ? "YouTube OAuth session" : "rendered MP4 asset"}.`
+    });
+    res.json({
+      ok: true,
+      readyForDirectUpload,
+      item,
+      metadataPackage: {
+        title: item.title,
+        description: item.description,
+        tags: item.tags,
+        thumbnail: {
+          specVersion: autoThumb.specVersion,
+          frameRatio: autoThumb.frameRatio,
+          characterTag: autoThumb.characterTag,
+          line1: autoThumb.line1,
+          line2: autoThumb.line2,
+          subBanner: autoThumb.subBanner
+        }
+      },
+      message: readyForDirectUpload ? "Publish package dispatched to YouTube Data API upload queue." : !hasOAuthCookie ? "Authorized! Connect YouTube OAuth session (/youtube-publishing/connect) to complete live MP4 upload." : "Authorized! Waiting for Shotstack MP4 render completion before final YouTube upload."
+    });
+  });
+  app2.post("/api/pipeline/stock-batch", async (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "stock_batch_processing");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const limit = Math.min(Math.max(Number(req.body?.limit) || 3, 1), 10);
+    const categoryId = Number(req.body?.categoryId) || 4;
+    const provider = req.body?.provider === "creatomate" ? "creatomate" : "shotstack";
+    const studioState = readJson(STUDIO_STATE_FILE3, {});
+    const library = Array.isArray(studioState?.profileLibraries?.[channelId]) ? studioState.profileLibraries[channelId] : [];
+    const backlogPool = Array.isArray(req.body?.topics) && req.body.topics.length > 0 ? req.body.topics.map((t) => String(t || "").trim()).filter(Boolean) : library.filter((item) => item && item.title && !item.published).slice(0, limit).map((item) => String(item.title).trim());
+    const effectiveTopics = (backlogPool.length > 0 ? backlogPool : library.slice(0, limit).map((item) => String(item?.title || "").trim()).filter(Boolean)).slice(0, limit);
+    if (effectiveTopics.length === 0) {
+      return res.status(400).json({ ok: false, error: "No backlog stories found in queue for this channel." });
+    }
+    const stagingFile = path11.join(tenantDir(check.tenantId, check.channelId), "stage4-staging.json");
+    const existingStaged = readJson(stagingFile, []);
+    const processed = [];
+    const apiKey = provider === "shotstack" ? (process.env.SHOTSTACK_API_KEY || "").trim() : (process.env.CREATOMATE_API_KEY || "").trim();
+    for (const rawTitle of effectiveTopics) {
+      const title = rawTitle.slice(0, 100);
+      const beats = getBeatsForCategory(categoryId, 6, title);
+      const aspectRatio = categoryId === 9 ? "16:9" : "9:16";
+      const scenes = beats.map((beat, idx) => ({
+        num: idx + 1,
+        durationSec: 10,
+        dialogue: `${beat}: ${title} \u2014 exact verified steps follow karein.`,
+        visual: `Focused 10s visual for ${title} (${beat})`
+      }));
+      const shotstackPayload = provider === "shotstack" ? buildShotstackDirective({ title, aspectRatio, scenes }) : buildCreatomateDirective({ title, aspectRatio, scenes });
+      const thumb = generateAutoThumbnailV345({ channelId: check.channelId, title });
+      let renderStatus = "directive_ready_needs_api_key";
+      let renderJobId;
+      if (apiKey) {
+        try {
+          const endpoint = provider === "shotstack" ? "https://api.shotstack.io/stage/render" : "https://api.creatomate.com/v1/renders";
+          const headers = provider === "shotstack" ? { "Content-Type": "application/json", "x-api-key": apiKey } : { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` };
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(shotstackPayload),
+            signal: AbortSignal.timeout(8e3)
+          });
+          if (resp.ok) {
+            const j = await resp.json().catch(() => ({}));
+            renderJobId = String(j?.id || j?.response?.id || "submitted");
+            renderStatus = "queued_external";
+          }
+        } catch {
+        }
+      }
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const curlCommand = provider === "shotstack" ? buildRedactedShotstackCurl(shotstackPayload) : void 0;
+      const stagedItem = {
+        id: `stk-${Date.now()}-${crypto3.randomBytes(2).toString("hex")}`,
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        ownerUsername: check.user.username,
+        title,
+        description: `${title}
+
+Processed via Stock Batch Pipeline (${provider.toUpperCase()} directives + v3.45 Thumbnail ${thumb.characterTag}).`,
+        tags: ["ITCafeteria", "Shorts", `Cat${categoryId}`],
+        aspectRatio,
+        videoProvider: provider,
+        renderStatus,
+        renderJobId,
+        status: "staged_pending_human_auth",
+        source: "stock_batch",
+        scenesCount: scenes.length,
+        cadenceSpec: { targetWordsPerSec: 2.7, avgWordsPerSec: 1.5, exactSceneDurationSec: 10 },
+        thumbnail: thumb,
+        shotstackPayload,
+        curlCommand,
+        createdAt: now,
+        updatedAt: now
+      };
+      existingStaged.unshift(stagedItem);
+      processed.push({
+        id: stagedItem.id,
+        title: stagedItem.title,
+        scenesCount: scenes.length,
+        provider,
+        renderStatus,
+        thumbnailTag: thumb.characterTag,
+        headline: `${thumb.line1} ${thumb.line2}`.trim()
+      });
+    }
+    writeJsonAtomic(stagingFile, existingStaged.slice(0, 100));
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "stock_batch_processing",
+      ok: true,
+      summary: `Batch processed ${processed.length} backlog story/stories -> ${provider.toUpperCase()} directives + v3.45 thumbnails -> Stage 4 Staging Area.`
+    });
+    res.json({
+      ok: true,
+      processedCount: processed.length,
+      processed,
+      shotstackConfigured: Boolean((process.env.SHOTSTACK_API_KEY || "").trim())
+    });
+  });
+  app2.get("/api/golive/lock/status", (req, res) => {
+    const channelId = String(req.query.channelId || "itcafeteria");
+    const token = extractToken(req);
+    const user = resolveActiveUserFromToken(token);
+    const tenantId = user ? sanitizeId(user.id, "user") : "global";
+    const active = getActiveGoLiveLock(tenantId, channelId);
+    const allLocks = Object.values(loadLocks());
+    res.json({ ok: true, activeLock: active, allActiveLocksCount: allLocks.length });
+  });
+  app2.post("/api/golive/lock/acquire", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "golive_lock_acquire");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const result = acquireExclusiveLock({
+      kind: "golive",
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      ownerUsername: check.user.username,
+      topic: String(req.body?.topic || "Live Broadcast")
+    });
+    if (!result.acquired) {
+      recordSelfHealingAudit({
+        tenantId: check.tenantId,
+        channelId: check.channelId,
+        stage: "golive_lock",
+        ok: false,
+        summary: `Suppressed duplicate Go Live trigger (#${result.lock.suppressedTriggers}) on "${check.channelId}" \u2014 session ${result.lock.sessionId} is active.`,
+        errorMessage: "LOCK_CONFLICT"
+      });
+      return res.status(409).json({
+        ok: false,
+        locked: true,
+        suppressed: true,
+        error: "Exclusive Go Live lock active \u2014 secondary trigger suppressed to prevent looping crash.",
+        lock: result.lock
+      });
+    }
+    recordSelfHealingAudit({
+      tenantId: check.tenantId,
+      channelId: check.channelId,
+      stage: "golive_lock",
+      ok: true,
+      summary: `Acquired exclusive Go Live lock (${result.lock.sessionId}) for ${check.channelId}.`
+    });
+    res.json({ ok: true, acquired: true, lock: result.lock });
+  });
+  app2.post("/api/golive/lock/release", (req, res) => {
+    const channelId = String(req.body?.channelId || "itcafeteria");
+    const check = verifyTenantPreFlight(req, channelId, "golive_lock_release");
+    if (!check.ok) return res.status(check.statusCode).json({ ok: false, error: check.error });
+    const released = releaseExclusiveLock({
+      kind: "golive",
+      tenantId: check.tenantId,
+      channelId: check.channelId
+    });
+    res.json({ ok: true, released });
+  });
+  app2.get("/api/self-healing/audit-summary", (_req, res) => {
+    const mem = loadHealingMemory();
+    res.json({
+      ok: true,
+      memory: mem,
+      activeLocks: Object.values(loadLocks()),
+      envReadiness: getEnvReadiness()
+    });
+  });
+  app2.post("/api/self-healing/diagnose-and-heal", (req, res) => {
+    const mem = loadHealingMemory();
+    const sampleError = String(req.body?.errorMessage || "").trim();
+    if (sampleError) {
+      const entry = recordSelfHealingAudit({
+        tenantId: "system",
+        channelId: String(req.body?.channelId || "itcafeteria"),
+        stage: "manual_audit_probe",
+        ok: false,
+        summary: `Diagnosed probe: ${sampleError.slice(0, 120)}`,
+        errorMessage: sampleError
+      });
+      return res.json({ ok: true, diagnosed: entry, memory: loadHealingMemory() });
+    }
+    const stalePruned = loadLocks();
+    saveLocks(stalePruned);
+    res.json({
+      ok: true,
+      healedActions: [
+        "Pruned expired exclusive Go Live & pipeline stage locks",
+        `Verified ${mem.failurePatterns.length} stored failure signature(s) and ${mem.successfulPatterns.length} successful pattern(s)`
+      ],
+      memory: mem,
+      activeLocks: Object.values(stalePruned)
+    });
+  });
+}
+
+// server_github_supervisor.ts
+import fs12 from "node:fs";
+import path12 from "node:path";
+import crypto4 from "node:crypto";
+var STATE_FILE = path12.resolve(process.cwd(), "data", "agent", "github-supervisor-state.json");
+var REPO_SLUG_REGEX = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+var DEFAULT_REPOS = [
+  "n8n-io/n8n",
+  "activepieces/activepieces",
+  "remotion-dev/remotion",
+  "shotstack/shotstack-studio"
+];
+var latestSnapshot = null;
+var cycleRunning = false;
+var schedulerTimer = null;
+function ensureDir2(dir) {
+  if (!fs12.existsSync(dir)) fs12.mkdirSync(dir, { recursive: true });
+}
+function clampInterval(raw) {
+  const n = Math.round(Number(raw) || 18);
+  return Math.max(15, Math.min(20, n));
+}
+function sanitizeRepos(raw) {
+  if (!Array.isArray(raw)) return [...DEFAULT_REPOS];
+  const unique = /* @__PURE__ */ new Set();
+  for (const item of raw) {
+    const slug = String(item || "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+    if (REPO_SLUG_REGEX.test(slug)) {
+      unique.add(slug);
+    }
+    if (unique.size >= 8) break;
+  }
+  return unique.size > 0 ? Array.from(unique) : [...DEFAULT_REPOS];
+}
+function buildEmptySnapshot(config) {
+  const intervalMinutes = clampInterval(config?.intervalMinutes ?? 18);
+  return {
+    schemaVersion: "1.0",
+    memoryPolicy: "OVERWRITE_REPLACE_ONLY",
+    cycleNumber: 0,
+    lastCycleAt: null,
+    nextCycleAt: new Date(Date.now() + intervalMinutes * 6e4).toISOString(),
+    lastDurationMs: 0,
+    config: {
+      enabled: config?.enabled ?? true,
+      intervalMinutes,
+      repos: sanitizeRepos(config?.repos ?? DEFAULT_REPOS)
+    },
+    githubTokenConfigured: Boolean((process.env.GITHUB_TOKEN || "").trim()),
+    reports: [],
+    topRecommendation: null
+  };
+}
+function loadSnapshot() {
+  if (latestSnapshot) return latestSnapshot;
+  try {
+    if (fs12.existsSync(STATE_FILE)) {
+      const parsed = JSON.parse(fs12.readFileSync(STATE_FILE, "utf-8"));
+      if (parsed && parsed.config) {
+        parsed.config.intervalMinutes = clampInterval(parsed.config.intervalMinutes);
+        parsed.config.repos = sanitizeRepos(parsed.config.repos);
+        parsed.githubTokenConfigured = Boolean((process.env.GITHUB_TOKEN || "").trim());
+        parsed.memoryPolicy = "OVERWRITE_REPLACE_ONLY";
+        latestSnapshot = parsed;
+        return latestSnapshot;
+      }
+    }
+  } catch {
+  }
+  latestSnapshot = buildEmptySnapshot();
+  return latestSnapshot;
+}
+function overwriteSnapshotAtomic(next) {
+  ensureDir2(path12.dirname(STATE_FILE));
+  const cleaned = {
+    ...next,
+    memoryPolicy: "OVERWRITE_REPLACE_ONLY",
+    githubTokenConfigured: Boolean((process.env.GITHUB_TOKEN || "").trim())
+  };
+  const tmp = `${STATE_FILE}.${crypto4.randomBytes(4).toString("hex")}.tmp`;
+  fs12.writeFileSync(tmp, JSON.stringify(cleaned, null, 2) + "\n", { mode: 384 });
+  fs12.renameSync(tmp, STATE_FILE);
+  latestSnapshot = cleaned;
+  return cleaned;
+}
+function githubHeaders() {
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "User-Agent": "IT-Cafeteria-Studio-GoLive-Supervisor/1.0",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  const token = (process.env.GITHUB_TOKEN || "").trim();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+async function fetchGitHubJson(url) {
+  try {
+    const resp = await fetch(url, {
+      headers: githubHeaders(),
+      signal: AbortSignal.timeout(1e4)
+    });
+    if (resp.status === 403 || resp.status === 429) {
+      return { ok: false, status: resp.status, error: "GitHub API rate limit reached (set GITHUB_TOKEN in server env for higher quota)." };
+    }
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: `GitHub API HTTP ${resp.status}` };
+    }
+    const data = await resp.json();
+    return { ok: true, status: resp.status, data };
+  } catch (err) {
+    return { ok: false, status: 0, error: err?.message || "GitHub network timeout" };
+  }
+}
+function scoreRepository(params) {
+  const haystack = `${params.repo} ${params.description} ${params.topics.join(" ")}`.toLowerCase();
+  let automation = 12;
+  if (params.typescriptCompatible) automation += 10;
+  if (params.nodeCompatible) automation += 5;
+  if (/workflow|automation|pipeline|render|video|shotstack|remotion|queue|scheduler|webhook|agent/.test(haystack)) {
+    automation += 9;
+  }
+  if (params.commitsLast30Days >= 10) automation += 4;
+  else if (params.commitsLast30Days >= 3) automation += 2;
+  automation = Math.min(40, automation);
+  let audience = 10;
+  if (/no-code|nocode|low-code|lowcode|workflow|power automate|zapier|make|n8n|automation|connector|webhook|trigger/.test(haystack)) {
+    audience += 15;
+  }
+  if (/video|shorts|template|studio|media|render|ai|content|youtube|creator/.test(haystack)) {
+    audience += 7;
+  }
+  if (params.stars >= 5e3) audience += 3;
+  else if (params.stars >= 500) audience += 2;
+  audience = Math.min(35, audience);
+  let maintenance = 10;
+  if (params.dockerCompatible) maintenance += 6;
+  if (params.typescriptCompatible) maintenance += 5;
+  if (params.license && /MIT|Apache|BSD|ISC/i.test(params.license)) maintenance += 2;
+  if (params.commitsLast30Days > 0) maintenance += 2;
+  if (params.openIssues > 2500) maintenance -= 3;
+  maintenance = Math.max(0, Math.min(25, maintenance));
+  const utilityScore = Math.max(0, Math.min(100, automation + audience + maintenance));
+  const targetStage = /n8n|activepieces|workflow|automation|webhook/.test(haystack) ? "Stage 1/4 \u2014 Workflow & Webhook Orchestration" : /video|remotion|shotstack|render/.test(haystack) ? "Stage 3 \u2014 Programmatic Video Rendering" : "Stage 2 \u2014 Roman Urdu Scripting & Templates";
+  const moduleBreakdown = [
+    `Pipeline Fit: ${params.typescriptCompatible ? "TypeScript-native" : params.primaryLanguage || "Polyglot"} \u2022 ${params.dockerCompatible ? "Docker-ready" : "Check Dockerfile"}`,
+    `Velocity: ${params.commitsLast30Days} commits (30d sample) \u2022 ${params.stars.toLocaleString()} stars`,
+    `Audience Angle: ${audience >= 24 ? "High demand for Power Automate / No-Code Roman Urdu tutorials" : "Targeted technical / backend automation audience"}`,
+    `Maintenance: ${maintenance >= 18 ? "Low overhead with permissive license & active updates" : "Moderate upkeep \u2014 isolate behind API adapter"}`
+  ];
+  const recommendation = utilityScore > 70 ? {
+    recommended: true,
+    priority: utilityScore >= 82 ? "HIGH" : "MEDIUM",
+    targetStage,
+    headline: `Utility ${utilityScore}% > 70% threshold \u2014 recommend automated integration into ${targetStage}.`,
+    steps: [
+      `Wrap ${params.repo} behind a server-side adapter keeping API keys in process.env only.`,
+      `Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).`,
+      `Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing.`
+    ]
+  } : {
+    recommended: false,
+    priority: "SKIP",
+    targetStage,
+    headline: `Utility ${utilityScore}% (<= 70%) \u2014 monitor passively; no integration recommended yet.`,
+    steps: [
+      "Keep in passive 15\u201320 min watchlist and re-evaluate on next major release."
+    ]
+  };
+  return {
+    utilityScore,
+    breakdown: {
+      automationEfficiencyGain: automation,
+      noCodeAudienceFit: audience,
+      maintenanceOverheadScore: maintenance
+    },
+    moduleBreakdown,
+    recommendation
+  };
+}
+async function analyzeRepository(slug) {
+  const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const baseUrl = `https://api.github.com/repos/${slug}`;
+  const repoUrl = `https://github.com/${slug}`;
+  const [metaRes, commitsRes, releasesRes, langsRes, rootRes] = await Promise.all([
+    fetchGitHubJson(baseUrl),
+    fetchGitHubJson(`${baseUrl}/commits?per_page=15`),
+    fetchGitHubJson(`${baseUrl}/releases?per_page=2`),
+    fetchGitHubJson(`${baseUrl}/languages`),
+    fetchGitHubJson(`${baseUrl}/contents`)
+  ]);
+  if (!metaRes.ok || !metaRes.data) {
+    const isRate = metaRes.status === 403 || metaRes.status === 429;
+    return {
+      repo: slug,
+      url: repoUrl,
+      fetchedAt,
+      status: isRate ? "rate_limited" : "error",
+      error: metaRes.error || "Failed to read repository metadata",
+      stars: 0,
+      forks: 0,
+      openIssues: 0,
+      defaultBranch: "main",
+      description: "",
+      topics: [],
+      license: null,
+      commitFrequency: {
+        sampleCount: 0,
+        commitsLast7Days: 0,
+        commitsLast30Days: 0,
+        avgCommitsPerDay30d: 0,
+        latestCommitSha: null,
+        latestCommitTimestamp: null
+      },
+      changeSummary: {
+        latestReleaseTag: null,
+        latestReleaseName: null,
+        latestReleasePublishedAt: null,
+        recentCommitHighlights: []
+      },
+      techStack: {
+        primaryLanguage: null,
+        languages: {},
+        typescriptCompatible: false,
+        nodeCompatible: false,
+        dockerCompatible: false
+      },
+      utilityScore: 0,
+      utilityBreakdown: {
+        automationEfficiencyGain: 0,
+        noCodeAudienceFit: 0,
+        maintenanceOverheadScore: 0
+      },
+      moduleBreakdown: [`Fetch status: ${metaRes.error || "Unavailable"}`],
+      integrationRecommendation: {
+        recommended: false,
+        priority: "SKIP",
+        targetStage: "N/A",
+        headline: "Skipped scoring due to GitHub API error or rate limit.",
+        steps: ["Retry next 15\u201320 min cycle or configure GITHUB_TOKEN in server environment secrets."]
+      }
+    };
+  }
+  const meta = metaRes.data;
+  const commits = Array.isArray(commitsRes.data) ? commitsRes.data : [];
+  const releases = Array.isArray(releasesRes.data) ? releasesRes.data : [];
+  const languages = langsRes.data && typeof langsRes.data === "object" ? langsRes.data : {};
+  const rootEntries = Array.isArray(rootRes.data) ? rootRes.data : [];
+  const rootNames = new Set(rootEntries.map((e) => String(e?.name || "").toLowerCase()));
+  const now = Date.now();
+  const day7 = 7 * 24 * 60 * 60 * 1e3;
+  const day30 = 30 * 24 * 60 * 60 * 1e3;
+  let commitsLast7Days = 0;
+  let commitsLast30Days = 0;
+  for (const c of commits) {
+    const ts = Date.parse(c?.commit?.author?.date || c?.commit?.committer?.date || "");
+    if (!Number.isNaN(ts)) {
+      const age = now - ts;
+      if (age <= day7) commitsLast7Days += 1;
+      if (age <= day30) commitsLast30Days += 1;
+    }
+  }
+  const latestCommit = commits[0];
+  const latestCommitSha = latestCommit?.sha ? String(latestCommit.sha).slice(0, 7) : null;
+  const latestCommitTimestamp = latestCommit?.commit?.author?.date || latestCommit?.commit?.committer?.date || null;
+  const recentCommitHighlights = commits.slice(0, 4).map((c) => String(c?.commit?.message || "").split("\n")[0].trim().slice(0, 120)).filter(Boolean);
+  const latestRelease = releases[0];
+  const primaryLanguage = meta.language ? String(meta.language) : null;
+  const langKeys = Object.keys(languages).map((k) => k.toLowerCase());
+  const typescriptCompatible = primaryLanguage?.toLowerCase() === "typescript" || langKeys.includes("typescript") || rootNames.has("tsconfig.json");
+  const nodeCompatible = typescriptCompatible || primaryLanguage?.toLowerCase() === "javascript" || langKeys.includes("javascript") || rootNames.has("package.json");
+  const dockerCompatible = langKeys.includes("dockerfile") || rootNames.has("dockerfile") || rootNames.has("docker-compose.yml") || rootNames.has("docker-compose.yaml") || rootNames.has("docker");
+  const description = String(meta.description || "");
+  const topics = Array.isArray(meta.topics) ? meta.topics.map((t) => String(t)) : [];
+  const license = meta.license?.spdx_id ? String(meta.license.spdx_id) : null;
+  const stars = Number(meta.stargazers_count) || 0;
+  const forks = Number(meta.forks_count) || 0;
+  const openIssues = Number(meta.open_issues_count) || 0;
+  const scored = scoreRepository({
+    repo: slug,
+    description,
+    topics,
+    primaryLanguage,
+    languages,
+    typescriptCompatible,
+    nodeCompatible,
+    dockerCompatible,
+    commitsLast30Days,
+    openIssues,
+    stars,
+    license
+  });
+  return {
+    repo: slug,
+    url: repoUrl,
+    fetchedAt,
+    status: "ok",
+    stars,
+    forks,
+    openIssues,
+    defaultBranch: String(meta.default_branch || "main"),
+    description,
+    topics: topics.slice(0, 8),
+    license,
+    commitFrequency: {
+      sampleCount: commits.length,
+      commitsLast7Days,
+      commitsLast30Days,
+      avgCommitsPerDay30d: Number((commitsLast30Days / 30).toFixed(2)),
+      latestCommitSha,
+      latestCommitTimestamp
+    },
+    changeSummary: {
+      latestReleaseTag: latestRelease?.tag_name ? String(latestRelease.tag_name) : null,
+      latestReleaseName: latestRelease?.name ? String(latestRelease.name).slice(0, 100) : null,
+      latestReleasePublishedAt: latestRelease?.published_at ? String(latestRelease.published_at) : null,
+      recentCommitHighlights
+    },
+    techStack: {
+      primaryLanguage,
+      languages,
+      typescriptCompatible,
+      nodeCompatible,
+      dockerCompatible
+    },
+    utilityScore: scored.utilityScore,
+    utilityBreakdown: scored.breakdown,
+    moduleBreakdown: scored.moduleBreakdown,
+    integrationRecommendation: scored.recommendation
+  };
+}
+async function runSupervisorCycle() {
+  const current = loadSnapshot();
+  if (cycleRunning) {
+    return { ok: false, busy: true, snapshot: current };
+  }
+  cycleRunning = true;
+  const startedAt = Date.now();
+  try {
+    const reports = [];
+    for (const slug of current.config.repos) {
+      reports.push(await analyzeRepository(slug));
+    }
+    reports.sort((a, b) => b.utilityScore - a.utilityScore);
+    const top = reports.find((r) => r.status === "ok" && r.utilityScore > 70) || null;
+    const now = Date.now();
+    const nextIntervalMs = clampInterval(current.config.intervalMinutes) * 6e4;
+    const nextSnapshot = overwriteSnapshotAtomic({
+      schemaVersion: "1.0",
+      memoryPolicy: "OVERWRITE_REPLACE_ONLY",
+      cycleNumber: current.cycleNumber + 1,
+      lastCycleAt: new Date(now).toISOString(),
+      nextCycleAt: current.config.enabled ? new Date(now + nextIntervalMs).toISOString() : null,
+      lastDurationMs: now - startedAt,
+      config: current.config,
+      githubTokenConfigured: Boolean((process.env.GITHUB_TOKEN || "").trim()),
+      reports,
+      topRecommendation: top ? {
+        repo: top.repo,
+        utilityScore: top.utilityScore,
+        targetStage: top.integrationRecommendation.targetStage,
+        headline: top.integrationRecommendation.headline
+      } : null
+    });
+    return { ok: true, snapshot: nextSnapshot };
+  } finally {
+    cycleRunning = false;
+  }
+}
+function restartScheduler() {
+  if (schedulerTimer) {
+    clearInterval(schedulerTimer);
+    schedulerTimer = null;
+  }
+  const snap = loadSnapshot();
+  if (!snap.config.enabled) return;
+  const intervalMs = clampInterval(snap.config.intervalMinutes) * 6e4;
+  schedulerTimer = setInterval(() => {
+    void runSupervisorCycle();
+  }, intervalMs);
+  if (typeof schedulerTimer.unref === "function") {
+    schedulerTimer.unref();
+  }
+}
+function registerGitHubSupervisorRoutes(app2) {
+  loadSnapshot();
+  restartScheduler();
+  app2.get("/api/github-supervisor/state", (_req, res) => {
+    const snapshot = loadSnapshot();
+    res.json({ ok: true, running: cycleRunning, snapshot });
+  });
+  app2.post("/api/github-supervisor/run", async (_req, res) => {
+    const result = await runSupervisorCycle();
+    if (result.busy) {
+      return res.status(409).json({
+        ok: false,
+        busy: true,
+        error: "Supervisor cycle already running. Duplicate trigger suppressed.",
+        snapshot: result.snapshot
+      });
+    }
+    res.json({ ok: true, running: false, snapshot: result.snapshot });
+  });
+  app2.post("/api/github-supervisor/config", (req, res) => {
+    const current = loadSnapshot();
+    const enabled = typeof req.body?.enabled === "boolean" ? req.body.enabled : current.config.enabled;
+    const intervalMinutes = req.body?.intervalMinutes !== void 0 ? clampInterval(req.body.intervalMinutes) : current.config.intervalMinutes;
+    const repos = req.body?.repos !== void 0 ? sanitizeRepos(req.body.repos) : current.config.repos;
+    const updated = overwriteSnapshotAtomic({
+      ...current,
+      config: { enabled, intervalMinutes, repos },
+      nextCycleAt: enabled ? new Date(Date.now() + intervalMinutes * 6e4).toISOString() : null
+    });
+    restartScheduler();
+    res.json({ ok: true, running: cycleRunning, snapshot: updated });
+  });
+  app2.post("/api/github-supervisor/reset-memory", (_req, res) => {
+    const current = loadSnapshot();
+    const fresh = overwriteSnapshotAtomic(buildEmptySnapshot(current.config));
+    restartScheduler();
+    res.json({ ok: true, running: cycleRunning, snapshot: fresh });
+  });
+}
+
 // server.ts
 dotenv.config({ override: true });
 var __filename5 = fileURLToPath5(import.meta.url);
-var __dirname5 = path11.dirname(__filename5);
+var __dirname5 = path13.dirname(__filename5);
 var port = process.env.DEFAULT_APP_PORT ? Number(process.env.DEFAULT_APP_PORT) : process.env.PORT ? Number(process.env.PORT) : 3e3;
 var app = express();
 app.set("trust proxy", 1);
@@ -15042,21 +16627,23 @@ app.get("/api/ai/key-status", async (_req, res) => {
   }
 });
 var CHAT_MODELS = [
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
+  "gemini-helium",
   "gemini-3.8-flash",
-  "gemini-flash-latest",
   "gemini-4-argon"
 ];
 var CHAT_FALLBACK_ORDER = [
+  "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite",
-  "gemini-3.8-flash",
-  "gemini-flash-latest"
+  "gemini-helium",
+  "gemini-3.8-flash"
 ];
-var COMPANION_MEMORY_FILE2 = path11.resolve(__dirname5, "data", "agent", "companion-memory.json");
+var COMPANION_MEMORY_FILE2 = path13.resolve(__dirname5, "data", "agent", "companion-memory.json");
 function getCompanionMemory() {
   try {
-    if (fs11.existsSync(COMPANION_MEMORY_FILE2)) {
-      const raw = fs11.readFileSync(COMPANION_MEMORY_FILE2, "utf-8");
+    if (fs13.existsSync(COMPANION_MEMORY_FILE2)) {
+      const raw = fs13.readFileSync(COMPANION_MEMORY_FILE2, "utf-8");
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.activeDirectives)) return parsed;
     }
@@ -15081,21 +16668,21 @@ function getCompanionMemory() {
 }
 function saveCompanionMemory(data, username = "waqarmajeedinfo") {
   try {
-    const dir = path11.dirname(COMPANION_MEMORY_FILE2);
-    if (!fs11.existsSync(dir)) fs11.mkdirSync(dir, { recursive: true });
-    fs11.writeFileSync(COMPANION_MEMORY_FILE2, JSON.stringify(data, null, 2), "utf-8");
+    const dir = path13.dirname(COMPANION_MEMORY_FILE2);
+    if (!fs13.existsSync(dir)) fs13.mkdirSync(dir, { recursive: true });
+    fs13.writeFileSync(COMPANION_MEMORY_FILE2, JSON.stringify(data, null, 2), "utf-8");
     const targetUser = username || "waqarmajeedinfo";
-    const userRepoDir = path11.resolve(__dirname5, "user-data", targetUser);
-    if (!fs11.existsSync(userRepoDir)) fs11.mkdirSync(userRepoDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userRepoDir, "companion-memory.json"), JSON.stringify(data, null, 2), "utf-8");
-    const userStorageDir = path11.resolve(__dirname5, "data", "user-storage", targetUser);
-    if (!fs11.existsSync(userStorageDir)) fs11.mkdirSync(userStorageDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userStorageDir, "companion-memory.json"), JSON.stringify(data, null, 2), "utf-8");
+    const userRepoDir = path13.resolve(__dirname5, "user-data", targetUser);
+    if (!fs13.existsSync(userRepoDir)) fs13.mkdirSync(userRepoDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userRepoDir, "companion-memory.json"), JSON.stringify(data, null, 2), "utf-8");
+    const userStorageDir = path13.resolve(__dirname5, "data", "user-storage", targetUser);
+    if (!fs13.existsSync(userStorageDir)) fs13.mkdirSync(userStorageDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userStorageDir, "companion-memory.json"), JSON.stringify(data, null, 2), "utf-8");
     scheduleGitHubSync(
       [
         "data/agent/companion-memory.json",
         {
-          localPath: path11.resolve(userRepoDir, "companion-memory.json"),
+          localPath: path13.resolve(userRepoDir, "companion-memory.json"),
           repoPath: `user-data/${targetUser}/companion-memory.json`
         }
       ],
@@ -15252,31 +16839,66 @@ app.post("/api/agent/copilot/live-session", async (req, res) => {
     const current = getCompanionMemory();
     const ai = getAiClient3();
     const liveCtx = buildUnifiedLiveStudioContext(String(channelId || "itcafeteria"));
+    const liveTenantKey = String(username || "waqarmajeedinfo").trim();
+    const liveChannelKey = String(channelId || "itcafeteria").trim();
     if (action === "start") {
+      const lockRes = acquireExclusiveLock({
+        kind: "golive",
+        tenantId: liveTenantKey,
+        channelId: liveChannelKey,
+        ownerUsername: liveTenantKey,
+        topic: String(currentTopic || "Live Broadcast")
+      });
+      if (!lockRes.acquired) {
+        recordSelfHealingAudit({
+          tenantId: liveTenantKey,
+          channelId: liveChannelKey,
+          stage: "golive_copilot",
+          ok: false,
+          summary: `Suppressed duplicate Go Live trigger (#${lockRes.lock.suppressedTriggers}) on "${liveChannelKey}" \u2014 active session ${lockRes.lock.sessionId}.`,
+          errorMessage: "LOCK_CONFLICT"
+        });
+        return res.status(409).json({
+          ok: false,
+          locked: true,
+          suppressed: true,
+          message: "Go Live session pehle se active hai \u2014 duplicate trigger block kar diya gaya hai.",
+          lock: lockRes.lock,
+          liveContext: liveCtx
+        });
+      }
       const startLog = {
         id: `live-${Date.now()}`,
         timestamp: (/* @__PURE__ */ new Date()).toISOString(),
         type: "live_session",
         summary: `Started Live Co-Pilot on: ${currentTopic}`,
-        learnedTakeaway: `Waqar Bhai initiated live broadcasting/recording for topic '${currentTopic}' (${liveCtx.secrets16Rotation.nextApp} queued in 16-app cycle). Continuous voice dialogue and pacing assistance activated.`,
+        learnedTakeaway: `Waqar Bhai initiated exclusive live session (${lockRes.lock.sessionId}) for '${currentTopic}' (${liveCtx.secrets16Rotation.nextApp} queued in 16-app cycle).`,
         category: "Live Broadcasting"
       };
       current.interactionHistory = [startLog, ...current.interactionHistory || []].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: "active", message: "Live Co-Pilot active!", log: startLog, liveContext: liveCtx });
+      recordSelfHealingAudit({
+        tenantId: liveTenantKey,
+        channelId: liveChannelKey,
+        stage: "golive_copilot",
+        ok: true,
+        summary: `Acquired exclusive Go Live lock (${lockRes.lock.sessionId}) for "${currentTopic}".`
+      });
+      return res.json({ ok: true, status: "active", message: "Live Co-Pilot active (Exclusive Lock acquired)!", lock: lockRes.lock, log: startLog, liveContext: liveCtx });
     }
     if (action === "stop") {
+      releaseExclusiveLock({ kind: "golive", tenantId: liveTenantKey, channelId: liveChannelKey });
       const stopLog = {
         id: `live-${Date.now()}`,
         timestamp: (/* @__PURE__ */ new Date()).toISOString(),
         type: "live_session",
         summary: `Concluded Live Co-Pilot session (${Math.floor(elapsedTime / 60)}m ${elapsedTime % 60}s)`,
-        learnedTakeaway: `Completed live recording on ${currentTopic}. Stored session in interaction memory.`,
+        learnedTakeaway: `Completed live recording on ${currentTopic}. Exclusive lock released cleanly.`,
         category: "Live Broadcasting"
       };
       current.interactionHistory = [stopLog, ...current.interactionHistory || []].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: "stopped", message: "Live session recorded to persistent memory.", log: stopLog, liveContext: liveCtx });
+      return res.json({ ok: true, status: "stopped", message: "Live session ended & exclusive lock released.", log: stopLog, liveContext: liveCtx });
     }
     let liveAdvice = `Waqar Bhai! "${currentTopic}" par agla punchy point ye hai: pehle result dikhaein, phir step batayein! Agli research cycle "${liveCtx.topicResearch.nextPattern?.name || "Auto"}" par ready hai aur 16-app Secrets mein agli turn "${liveCtx.secrets16Rotation.nextApp}" ki hai.`;
     const ctxSummary = `Live Studio Context -> Channel: ${liveCtx.channelId}, Category: ${categoryName || "Active"}, Next Research Pattern: ${liveCtx.topicResearch.nextPattern?.name || "Auto"}, Next Cat 7 App: ${liveCtx.secrets16Rotation.nextApp}, Active YT Plugins: ${liveCtx.youtubePlugins.activeCount}/${liveCtx.youtubePlugins.total}, YT Jobs: ${liveCtx.youtubeJobsCount}.`;
@@ -15319,11 +16941,11 @@ Current Live Topic: "${currentTopic}". Elapsed Time: ${elapsedTime}s. Give 1 cri
     res.status(500).json({ error: err?.message || "Live session failed" });
   }
 });
-var COMPETITOR_INTEL_FILE = path11.resolve(__dirname5, "data", "agent", "competitor-intelligence.json");
+var COMPETITOR_INTEL_FILE = path13.resolve(__dirname5, "data", "agent", "competitor-intelligence.json");
 function getCompetitorIntelligence() {
   try {
-    if (fs11.existsSync(COMPETITOR_INTEL_FILE)) {
-      const raw = fs11.readFileSync(COMPETITOR_INTEL_FILE, "utf-8");
+    if (fs13.existsSync(COMPETITOR_INTEL_FILE)) {
+      const raw = fs13.readFileSync(COMPETITOR_INTEL_FILE, "utf-8");
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.trackedCompetitors)) return parsed;
     }
@@ -15342,16 +16964,16 @@ function getCompetitorIntelligence() {
 }
 function saveCompetitorIntelligence(data, username = "waqarmajeedinfo") {
   try {
-    const dir = path11.dirname(COMPETITOR_INTEL_FILE);
-    if (!fs11.existsSync(dir)) fs11.mkdirSync(dir, { recursive: true });
-    fs11.writeFileSync(COMPETITOR_INTEL_FILE, JSON.stringify(data, null, 2), "utf-8");
+    const dir = path13.dirname(COMPETITOR_INTEL_FILE);
+    if (!fs13.existsSync(dir)) fs13.mkdirSync(dir, { recursive: true });
+    fs13.writeFileSync(COMPETITOR_INTEL_FILE, JSON.stringify(data, null, 2), "utf-8");
     const targetUser = username || "waqarmajeedinfo";
-    const userRepoDir = path11.resolve(__dirname5, "user-data", targetUser);
-    if (!fs11.existsSync(userRepoDir)) fs11.mkdirSync(userRepoDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userRepoDir, "competitor-intelligence.json"), JSON.stringify(data, null, 2), "utf-8");
-    const userStorageDir = path11.resolve(__dirname5, "data", "user-storage", targetUser);
-    if (!fs11.existsSync(userStorageDir)) fs11.mkdirSync(userStorageDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userStorageDir, "competitor-intelligence.json"), JSON.stringify(data, null, 2), "utf-8");
+    const userRepoDir = path13.resolve(__dirname5, "user-data", targetUser);
+    if (!fs13.existsSync(userRepoDir)) fs13.mkdirSync(userRepoDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userRepoDir, "competitor-intelligence.json"), JSON.stringify(data, null, 2), "utf-8");
+    const userStorageDir = path13.resolve(__dirname5, "data", "user-storage", targetUser);
+    if (!fs13.existsSync(userStorageDir)) fs13.mkdirSync(userStorageDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userStorageDir, "competitor-intelligence.json"), JSON.stringify(data, null, 2), "utf-8");
   } catch (err) {
     console.error("[CompetitorIntel] Save error:", err);
   }
@@ -15431,11 +17053,11 @@ app.post("/api/agent/competitors/generate-strategy", async (req, res) => {
     res.status(500).json({ error: err?.message || "Strategy generation failed" });
   }
 });
-var PHONETIC_DICT_FILE2 = path11.resolve(__dirname5, "data", "agent", "phonetic-dictionary.json");
+var PHONETIC_DICT_FILE2 = path13.resolve(__dirname5, "data", "agent", "phonetic-dictionary.json");
 function getStoredPhoneticRules() {
   try {
-    if (fs11.existsSync(PHONETIC_DICT_FILE2)) {
-      const raw = fs11.readFileSync(PHONETIC_DICT_FILE2, "utf-8");
+    if (fs13.existsSync(PHONETIC_DICT_FILE2)) {
+      const raw = fs13.readFileSync(PHONETIC_DICT_FILE2, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
@@ -15446,21 +17068,21 @@ function getStoredPhoneticRules() {
 }
 function saveStoredPhoneticRules(rules, username = "waqarmajeedinfo") {
   try {
-    const dir = path11.dirname(PHONETIC_DICT_FILE2);
-    if (!fs11.existsSync(dir)) fs11.mkdirSync(dir, { recursive: true });
-    fs11.writeFileSync(PHONETIC_DICT_FILE2, JSON.stringify(rules, null, 2), "utf-8");
+    const dir = path13.dirname(PHONETIC_DICT_FILE2);
+    if (!fs13.existsSync(dir)) fs13.mkdirSync(dir, { recursive: true });
+    fs13.writeFileSync(PHONETIC_DICT_FILE2, JSON.stringify(rules, null, 2), "utf-8");
     const targetUser = username || "waqarmajeedinfo";
-    const userStorageDir = path11.resolve(__dirname5, "data", "user-storage", targetUser);
-    if (!fs11.existsSync(userStorageDir)) fs11.mkdirSync(userStorageDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userStorageDir, "phonetic-dictionary.json"), JSON.stringify(rules, null, 2), "utf-8");
-    const userRepoDir = path11.resolve(__dirname5, "user-data", targetUser);
-    if (!fs11.existsSync(userRepoDir)) fs11.mkdirSync(userRepoDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userRepoDir, "phonetic-dictionary.json"), JSON.stringify(rules, null, 2), "utf-8");
+    const userStorageDir = path13.resolve(__dirname5, "data", "user-storage", targetUser);
+    if (!fs13.existsSync(userStorageDir)) fs13.mkdirSync(userStorageDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userStorageDir, "phonetic-dictionary.json"), JSON.stringify(rules, null, 2), "utf-8");
+    const userRepoDir = path13.resolve(__dirname5, "user-data", targetUser);
+    if (!fs13.existsSync(userRepoDir)) fs13.mkdirSync(userRepoDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userRepoDir, "phonetic-dictionary.json"), JSON.stringify(rules, null, 2), "utf-8");
     scheduleGitHubSync(
       [
         "data/agent/phonetic-dictionary.json",
         {
-          localPath: path11.resolve(userRepoDir, "phonetic-dictionary.json"),
+          localPath: path13.resolve(userRepoDir, "phonetic-dictionary.json"),
           repoPath: `user-data/${targetUser}/phonetic-dictionary.json`
         }
       ],
@@ -16149,11 +17771,11 @@ Return STRICT valid JSON only with NO markdown fences, matching this structure:
     });
   }
 });
-var FOCUS_LINKS_FILE = path11.resolve(__dirname5, "data", "agent", "focus-links.json");
+var FOCUS_LINKS_FILE = path13.resolve(__dirname5, "data", "agent", "focus-links.json");
 function getFocusLinks() {
   try {
-    if (fs11.existsSync(FOCUS_LINKS_FILE)) {
-      const raw = fs11.readFileSync(FOCUS_LINKS_FILE, "utf-8");
+    if (fs13.existsSync(FOCUS_LINKS_FILE)) {
+      const raw = fs13.readFileSync(FOCUS_LINKS_FILE, "utf-8");
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
@@ -16163,16 +17785,16 @@ function getFocusLinks() {
 }
 function saveFocusLinks(links, username) {
   try {
-    const dir = path11.dirname(FOCUS_LINKS_FILE);
-    if (!fs11.existsSync(dir)) fs11.mkdirSync(dir, { recursive: true });
-    fs11.writeFileSync(FOCUS_LINKS_FILE, JSON.stringify(links, null, 2), "utf-8");
+    const dir = path13.dirname(FOCUS_LINKS_FILE);
+    if (!fs13.existsSync(dir)) fs13.mkdirSync(dir, { recursive: true });
+    fs13.writeFileSync(FOCUS_LINKS_FILE, JSON.stringify(links, null, 2), "utf-8");
     const targetUser = username || "waqarmajeedinfo";
-    const userRepoDir = path11.resolve(__dirname5, "user-data", targetUser);
-    if (!fs11.existsSync(userRepoDir)) fs11.mkdirSync(userRepoDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userRepoDir, "focus-links.json"), JSON.stringify(links, null, 2), "utf-8");
-    const userStorageDir = path11.resolve(__dirname5, "data", "user-storage", targetUser);
-    if (!fs11.existsSync(userStorageDir)) fs11.mkdirSync(userStorageDir, { recursive: true });
-    fs11.writeFileSync(path11.resolve(userStorageDir, "focus-links.json"), JSON.stringify(links, null, 2), "utf-8");
+    const userRepoDir = path13.resolve(__dirname5, "user-data", targetUser);
+    if (!fs13.existsSync(userRepoDir)) fs13.mkdirSync(userRepoDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userRepoDir, "focus-links.json"), JSON.stringify(links, null, 2), "utf-8");
+    const userStorageDir = path13.resolve(__dirname5, "data", "user-storage", targetUser);
+    if (!fs13.existsSync(userStorageDir)) fs13.mkdirSync(userStorageDir, { recursive: true });
+    fs13.writeFileSync(path13.resolve(userStorageDir, "focus-links.json"), JSON.stringify(links, null, 2), "utf-8");
   } catch (err) {
     console.error("[FocusLinks] Failed to save focus links:", err);
   }
@@ -16400,11 +18022,11 @@ Return STRICT raw JSON only, no markdown fences:
     res.status(500).json({ error: friendlyGeminiError2(err, "Fresh ideas generate nahi ho sake. Dobara try karein.") });
   }
 });
-var SCRIPT_ROTATION_FILE2 = path11.join(__dirname5, "data", "studio", "script-rotation-state.json");
+var SCRIPT_ROTATION_FILE2 = path13.join(__dirname5, "data", "studio", "script-rotation-state.json");
 function readScriptRotationState2() {
   try {
-    if (fs11.existsSync(SCRIPT_ROTATION_FILE2)) {
-      const raw = fs11.readFileSync(SCRIPT_ROTATION_FILE2, "utf8");
+    if (fs13.existsSync(SCRIPT_ROTATION_FILE2)) {
+      const raw = fs13.readFileSync(SCRIPT_ROTATION_FILE2, "utf8");
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === "object") {
         return {
@@ -16423,8 +18045,8 @@ function readScriptRotationState2() {
 }
 function writeScriptRotationState(state) {
   try {
-    fs11.mkdirSync(path11.dirname(SCRIPT_ROTATION_FILE2), { recursive: true });
-    fs11.writeFileSync(SCRIPT_ROTATION_FILE2, JSON.stringify(state, null, 2), "utf8");
+    fs13.mkdirSync(path13.dirname(SCRIPT_ROTATION_FILE2), { recursive: true });
+    fs13.writeFileSync(SCRIPT_ROTATION_FILE2, JSON.stringify(state, null, 2), "utf8");
   } catch (err) {
     console.warn("Could not write script rotation state:", err);
   }
@@ -16650,8 +18272,9 @@ Return STRICT valid JSON only, no markdown fences:
       preferredModel: String(scriptModel || ""),
       autoFailover: autoFailover !== false,
       temperature: 0.88,
-      maxTokens: 32768,
-      timeoutMs: 45e3,
+      maxTokens: 16384,
+      timeoutMs: 25e3,
+      maxTotalMs: 6e4,
       validate: (parsed) => {
         const parsedScenes = Array.isArray(parsed?.scenes) ? parsed.scenes : [];
         if (parsedScenes.length < minimumScenes) {
@@ -17170,6 +18793,8 @@ registerUgcRoutes(app);
 registerYouTubeAgentRoutes(app);
 registerYouTubePublishingRoutes(app);
 registerYouTubePluginsRoutes(app);
+registerMasterPipelineRoutes(app);
+registerGitHubSupervisorRoutes(app);
 app.all("/api/*", (req, res) => {
   res.status(404).json({
     ok: false,
@@ -17189,8 +18814,8 @@ app.use((err, req, res, next) => {
 });
 async function startServer() {
   let viteServer = null;
-  const distPath = path11.resolve(__dirname5, "dist");
-  const hasDist = fs11.existsSync(path11.resolve(distPath, "index.html"));
+  const distPath = path13.resolve(__dirname5, "dist");
+  const hasDist = fs13.existsSync(path13.resolve(distPath, "index.html"));
   const isProd = process.env.NODE_ENV === "production" || !process.env.DEFAULT_APP_PORT && hasDist;
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
@@ -17220,9 +18845,9 @@ async function startServer() {
     app.use("*", async (req, res, next) => {
       const url = req.originalUrl;
       try {
-        const indexPath = path11.resolve(__dirname5, "index.html");
-        if (fs11.existsSync(indexPath)) {
-          let template = fs11.readFileSync(indexPath, "utf-8");
+        const indexPath = path13.resolve(__dirname5, "index.html");
+        if (fs13.existsSync(indexPath)) {
+          let template = fs13.readFileSync(indexPath, "utf-8");
           template = await viteServer.transformIndexHtml(url, template);
           res.status(200).set({ "Content-Type": "text/html" }).end(template);
         } else {
@@ -17238,8 +18863,8 @@ async function startServer() {
   } else {
     app.use(express.static(distPath, { maxAge: "1h", index: false }));
     app.get("*", (_req, res) => {
-      const indexPath = path11.resolve(distPath, "index.html");
-      if (fs11.existsSync(indexPath)) {
+      const indexPath = path13.resolve(distPath, "index.html");
+      if (fs13.existsSync(indexPath)) {
         res.sendFile(indexPath);
       } else {
         res.status(404).send("Application bundle index.html not found. Please run npm run build.");

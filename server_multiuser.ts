@@ -501,6 +501,19 @@ export async function logAuditEvent(
   return entry;
 }
 
+export function resolveActiveUserFromToken(token?: string | null): UserAccount | null {
+  if (!token || typeof token !== 'string') return null;
+  const clean = token.trim();
+  if (!clean) return null;
+  const session = activeSessions.get(clean);
+  if (!session) return null;
+  if (session.expiresAt < Date.now()) {
+    activeSessions.delete(clean);
+    return null;
+  }
+  return session.user;
+}
+
 // Authentication Middleware
 export function authenticateToken(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers['authorization'];
@@ -514,9 +527,8 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
     });
   }
 
-  const session = activeSessions.get(tokenHeader);
-  if (!session || session.expiresAt < Date.now()) {
-    if (session) activeSessions.delete(tokenHeader);
+  const user = resolveActiveUserFromToken(tokenHeader);
+  if (!user) {
     return res.status(401).json({
       error: 'Session Expired',
       message: 'Aapka session khatam ho chuka hai, baraye mehrbani dobara login karein.'
@@ -524,7 +536,7 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
   }
 
   // Attach user to request
-  (req as any).user = session.user;
+  (req as any).user = user;
   next();
 }
 

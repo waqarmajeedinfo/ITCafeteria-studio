@@ -1,0 +1,23 @@
+[
+  {
+    "id": "aud-1797785412382-eb88",
+    "timestamp": "2026-12-20T16:50:12.382Z",
+    "tenantId": "smoke_tester",
+    "channelId": "itcafeteria",
+    "stage": "golive_copilot",
+    "ok": false,
+    "summary": "Suppressed duplicate Go Live trigger (#1) on \"itcafeteria\" — active session 1d850b2446507a14.",
+    "errorCode": "LOCK_CONFLICT",
+    "rootCause": "Secondary Go Live or duplicate pipeline stage trigger collided with an active exclusive lock.",
+    "remediationScript": "Suppress secondary trigger. Wait for active lock completion or call POST /api/golive/lock/release only if host confirmed stop."
+  },
+  {
+    "id": "aud-1797785412362-7bfb",
+    "timestamp": "2026-12-20T16:50:12.362Z",
+    "tenantId": "smoke_tester",
+    "channelId": "itcafeteria",
+    "stage": "golive_copilot",
+    "ok": true,
+    "summary": "Acquired exclusive Go Live lock (1d850b2446507a14) for \"Master Lock Test\"."
+  }
+]

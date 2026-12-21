@@ -1,0 +1,349 @@
+{
+  "schemaVersion": "1.0",
+  "memoryPolicy": "OVERWRITE_REPLACE_ONLY",
+  "cycleNumber": 2,
+  "lastCycleAt": "2026-12-21T16:28:28.545Z",
+  "nextCycleAt": "2026-12-21T16:46:28.545Z",
+  "lastDurationMs": 2166,
+  "config": {
+    "enabled": true,
+    "intervalMinutes": 18,
+    "repos": [
+      "n8n-io/n8n",
+      "activepieces/activepieces",
+      "remotion-dev/remotion",
+      "shotstack/shotstack-sdk-typescript"
+    ]
+  },
+  "githubTokenConfigured": true,
+  "reports": [
+    {
+      "repo": "n8n-io/n8n",
+      "url": "https://github.com/n8n-io/n8n",
+      "fetchedAt": "2026-12-21T16:28:26.379Z",
+      "status": "ok",
+      "stars": 214854,
+      "forks": 61921,
+      "openIssues": 1129,
+      "defaultBranch": "master",
+      "description": "Fair-code workflow automation platform with native AI capabilities. Combine visual building with custom code, self-host or cloud, 400+ integrations.",
+      "topics": [
+        "ai",
+        "apis",
+        "automation",
+        "cli",
+        "data-flow",
+        "development",
+        "integration-framework",
+        "integrations"
+      ],
+      "license": "NOASSERTION",
+      "commitFrequency": {
+        "sampleCount": 30,
+        "commitsLast7Days": 30,
+        "commitsLast30Days": 30,
+        "avgCommitsPerDay30d": 1,
+        "latestCommitSha": "657546b",
+        "latestCommitTimestamp": "2026-12-21T15:50:30Z"
+      },
+      "changeSummary": {
+        "latestReleaseTag": "v2",
+        "latestReleaseName": "v2",
+        "latestReleasePublishedAt": "2026-12-21T08:20:31Z",
+        "recentCommitHighlights": [
+          "feat(SAP OData Node): Add create, update, delete, function import and bound operations (#47199)",
+          "feat(core): Route monthly budget alerts to a workflow review (#47746)",
+          "fix(editor): Set Policies page title and skip unlicensed security settings request (#48317)",
+          "feat(core): Add custom fields module foundation (no-changelog) (#47849)"
+        ]
+      },
+      "techStack": {
+        "primaryLanguage": "TypeScript",
+        "languages": {
+          "TypeScript": 193960313,
+          "Vue": 13467544,
+          "JavaScript": 1650840,
+          "Python": 675547,
+          "SCSS": 383914,
+          "Handlebars": 146365,
+          "Shell": 92125,
+          "HTML": 60333,
+          "Dockerfile": 41188,
+          "CSS": 31906,
+          "Astro": 22366,
+          "MDX": 18778,
+          "HCL": 16343,
+          "Mermaid": 2535,
+          "Just": 1672,
+          "Open Policy Agent": 450,
+          "Rich Text Format": 267,
+          "Batchfile": 31
+        },
+        "typescriptCompatible": true,
+        "nodeCompatible": true,
+        "dockerCompatible": true
+      },
+      "utilityScore": 98,
+      "utilityBreakdown": {
+        "automationEfficiencyGain": 40,
+        "noCodeAudienceFit": 35,
+        "maintenanceOverheadScore": 23
+      },
+      "moduleBreakdown": [
+        "Pipeline Fit: TypeScript-native • Docker-ready",
+        "Velocity: 30 commits (30d sample) • 214,854 stars",
+        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
+        "Maintenance: Low overhead with permissive license & active updates"
+      ],
+      "integrationRecommendation": {
+        "recommended": true,
+        "priority": "HIGH",
+        "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
+        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration.",
+        "steps": [
+          "Wrap n8n-io/n8n behind a server-side adapter keeping API keys in process.env only.",
+          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
+          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+        ]
+      }
+    },
+    {
+      "repo": "activepieces/activepieces",
+      "url": "https://github.com/activepieces/activepieces",
+      "fetchedAt": "2026-12-21T16:28:26.994Z",
+      "status": "ok",
+      "stars": 26227,
+      "forks": 4716,
+      "openIssues": 1008,
+      "defaultBranch": "main",
+      "description": "AI Agents & MCPs & AI Workflow Automation • (~400 MCP servers for AI agents) • AI Automation / AI Agent with MCPs • AI Workflows & AI Agents • MCPs for AI Agents",
+      "topics": [
+        "ai-agent",
+        "ai-agent-tools",
+        "ai-agents",
+        "ai-agents-framework",
+        "mcp",
+        "mcp-server",
+        "mcp-tools",
+        "mcps"
+      ],
+      "license": "NOASSERTION",
+      "commitFrequency": {
+        "sampleCount": 30,
+        "commitsLast7Days": 30,
+        "commitsLast30Days": 30,
+        "avgCommitsPerDay30d": 1,
+        "latestCommitSha": "07cd678",
+        "latestCommitTimestamp": "2026-12-21T14:36:47Z"
+      },
+      "changeSummary": {
+        "latestReleaseTag": "0.95.0",
+        "latestReleaseName": "0.95.0",
+        "latestReleasePublishedAt": "2026-12-14T10:08:01Z",
+        "recentCommitHighlights": [
+          "feat(placid): let AI agents render images, PDFs and videos and see failed renders right away (#17609)",
+          "feat(flows): delete flow version backups older than three months with an hourly sweep (#18530)",
+          "feat(matomo): pull reports, manage annotations, track events and trigger on new visits (#17602)",
+          "fix(mcp): chat can set the model on AI steps instead of failing to look it up (#18409)"
+        ]
+      },
+      "techStack": {
+        "primaryLanguage": "TypeScript",
+        "languages": {
+          "TypeScript": 99821602,
+          "JavaScript": 108119,
+          "Shell": 79320,
+          "CSS": 47341,
+          "HTML": 45668,
+          "Python": 17454,
+          "Dockerfile": 8711,
+          "MDX": 6121,
+          "Go Template": 3650
+        },
+        "typescriptCompatible": true,
+        "nodeCompatible": true,
+        "dockerCompatible": true
+      },
+      "utilityScore": 98,
+      "utilityBreakdown": {
+        "automationEfficiencyGain": 40,
+        "noCodeAudienceFit": 35,
+        "maintenanceOverheadScore": 23
+      },
+      "moduleBreakdown": [
+        "Pipeline Fit: TypeScript-native • Docker-ready",
+        "Velocity: 30 commits (30d sample) • 26,227 stars",
+        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
+        "Maintenance: Low overhead with permissive license & active updates"
+      ],
+      "integrationRecommendation": {
+        "recommended": true,
+        "priority": "HIGH",
+        "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
+        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration.",
+        "steps": [
+          "Wrap activepieces/activepieces behind a server-side adapter keeping API keys in process.env only.",
+          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
+          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+        ]
+      }
+    },
+    {
+      "repo": "remotion-dev/remotion",
+      "url": "https://github.com/remotion-dev/remotion",
+      "fetchedAt": "2026-12-21T16:28:27.521Z",
+      "status": "ok",
+      "stars": 80709,
+      "forks": 7124,
+      "openIssues": 309,
+      "defaultBranch": "main",
+      "description": "🎥      Make videos programmatically with React",
+      "topics": [
+        "javascript",
+        "react",
+        "video"
+      ],
+      "license": "NOASSERTION",
+      "commitFrequency": {
+        "sampleCount": 30,
+        "commitsLast7Days": 30,
+        "commitsLast30Days": 30,
+        "avgCommitsPerDay30d": 1,
+        "latestCommitSha": "aefbb30",
+        "latestCommitTimestamp": "2026-12-21T16:00:16Z"
+      },
+      "changeSummary": {
+        "latestReleaseTag": "v4.0.551",
+        "latestReleaseName": "v4.0.551",
+        "latestReleasePublishedAt": "2026-12-21T15:32:23Z",
+        "recentCommitHighlights": [
+          "Merge pull request #14499 from remotion-dev/codex/chromium-ci-linux-arm",
+          "Merge pull request #14491 from alec-watts/codex/text-origin-dec22",
+          "Merge pull request #14446 from gaurav0107/fix/14443-eslint-config-flat-bundles-semver-6-3-1",
+          "Merge pull request #14484 from alec-watts/codex/verify-layer-readiness-dec21"
+        ]
+      },
+      "techStack": {
+        "primaryLanguage": "TypeScript",
+        "languages": {
+          "TypeScript": 60674886,
+          "Rust": 7091643,
+          "PHP": 5745252,
+          "MDX": 5175652,
+          "JavaScript": 2693154,
+          "RenderScript": 977259,
+          "Python": 189487,
+          "Shell": 179624,
+          "C": 114307,
+          "CSS": 104606,
+          "Go": 69524,
+          "HTML": 48884,
+          "Ruby": 25162,
+          "PowerShell": 23631,
+          "Dockerfile": 12142,
+          "C++": 10014,
+          "Nix": 2460,
+          "HCL": 1826,
+          "Rich Text Format": 1361,
+          "Astro": 686,
+          "Swift": 210,
+          "SCSS": 206
+        },
+        "typescriptCompatible": true,
+        "nodeCompatible": true,
+        "dockerCompatible": true
+      },
+      "utilityScore": 98,
+      "utilityBreakdown": {
+        "automationEfficiencyGain": 40,
+        "noCodeAudienceFit": 35,
+        "maintenanceOverheadScore": 23
+      },
+      "moduleBreakdown": [
+        "Pipeline Fit: TypeScript-native • Docker-ready",
+        "Velocity: 30 commits (30d sample) • 80,709 stars",
+        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
+        "Maintenance: Low overhead with permissive license & active updates"
+      ],
+      "integrationRecommendation": {
+        "recommended": true,
+        "priority": "HIGH",
+        "targetStage": "Stage 3 — Programmatic Video Rendering",
+        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 3 — Programmatic Video Rendering.",
+        "steps": [
+          "Wrap remotion-dev/remotion behind a server-side adapter keeping API keys in process.env only.",
+          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
+          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+        ]
+      }
+    },
+    {
+      "repo": "shotstack/shotstack-sdk-typescript",
+      "url": "https://github.com/shotstack/shotstack-sdk-typescript",
+      "fetchedAt": "2026-12-21T16:28:28.054Z",
+      "status": "ok",
+      "stars": 1,
+      "forks": 0,
+      "openIssues": 44,
+      "defaultBranch": "main",
+      "description": "",
+      "topics": [],
+      "license": null,
+      "commitFrequency": {
+        "sampleCount": 14,
+        "commitsLast7Days": 0,
+        "commitsLast30Days": 0,
+        "avgCommitsPerDay30d": 0,
+        "latestCommitSha": "f01c880",
+        "latestCommitTimestamp": "2026-04-08T04:38:05Z"
+      },
+      "changeSummary": {
+        "latestReleaseTag": null,
+        "latestReleaseName": null,
+        "latestReleasePublishedAt": null,
+        "recentCommitHighlights": [
+          "Merge pull request #2 from shotstack/fix/automated-sdk-regeneration",
+          "feat: add automated SDK regeneration workflow.",
+          "Revert anyOf, oneOf models",
+          "Remove npm incompatible beta from version"
+        ]
+      },
+      "techStack": {
+        "primaryLanguage": "TypeScript",
+        "languages": {
+          "TypeScript": 360199
+        },
+        "typescriptCompatible": true,
+        "nodeCompatible": true,
+        "dockerCompatible": false
+      },
+      "utilityScore": 61,
+      "utilityBreakdown": {
+        "automationEfficiencyGain": 36,
+        "noCodeAudienceFit": 10,
+        "maintenanceOverheadScore": 15
+      },
+      "moduleBreakdown": [
+        "Pipeline Fit: TypeScript-native • Check Dockerfile",
+        "Velocity: 0 commits (30d sample) • 1 stars",
+        "Audience Angle: Targeted technical / backend automation audience",
+        "Maintenance: Moderate upkeep — isolate behind API adapter"
+      ],
+      "integrationRecommendation": {
+        "recommended": false,
+        "priority": "SKIP",
+        "targetStage": "Stage 3 — Programmatic Video Rendering",
+        "headline": "Utility 61% (<= 70%) — monitor passively; no integration recommended yet.",
+        "steps": [
+          "Keep in passive 15–20 min watchlist and re-evaluate on next major release."
+        ]
+      }
+    }
+  ],
+  "topRecommendation": {
+    "repo": "n8n-io/n8n",
+    "utilityScore": 98,
+    "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
+    "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration."
+  }
+}

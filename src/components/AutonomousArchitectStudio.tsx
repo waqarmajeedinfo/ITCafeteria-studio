@@ -16,8 +16,11 @@ import {
   Sparkles,
   ExternalLink,
   Plug,
+  Layers,
 } from 'lucide-react';
 import { YouTubePluginsPanel } from './YouTubePluginsPanel';
+import { MasterArchitectureHub } from './MasterArchitectureHub';
+import { GitHubSupervisorPanel } from './GitHubSupervisorPanel';
 import {
   INTEGRATED_AGENT_SKILLS,
   SKILL_DOMAIN_LABELS,
@@ -31,7 +34,7 @@ interface AutonomousArchitectStudioProps {
   onNavigateTab?: (tab: string) => void;
 }
 
-type StudioSubTab = 'skills' | 'youtube_plugins' | 'verification' | 'patterns' | 'builder_n8n';
+type StudioSubTab = 'skills' | 'master_pipeline' | 'github_supervisor' | 'youtube_plugins' | 'verification' | 'patterns' | 'builder_n8n';
 
 interface OrchestrationRunSummary {
   id: string;
@@ -499,6 +502,8 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
           {(
             [
               { id: 'skills', label: '16 Integrated Skills', icon: <Sparkles className="w-3.5 h-3.5" /> },
+              { id: 'master_pipeline', label: '4-Stage Pipeline & Self-Heal', icon: <Layers className="w-3.5 h-3.5" /> },
+              { id: 'github_supervisor', label: 'GitHub Supervisor Agent', icon: <Globe className="w-3.5 h-3.5" /> },
               { id: 'youtube_plugins', label: 'YouTube Plugins & Live Hub', icon: <Plug className="w-3.5 h-3.5" /> },
               { id: 'verification', label: 'Multi-Stage Verification', icon: <ShieldCheck className="w-3.5 h-3.5" /> },
               { id: 'patterns', label: 'Execution Patterns & Auto-Improve', icon: <Activity className="w-3.5 h-3.5" /> },
@@ -1140,6 +1145,8 @@ export const AutonomousArchitectStudio: React.FC<AutonomousArchitectStudioProps>
         </div>
       )}
 
+      {subTab === 'master_pipeline' && <MasterArchitectureHub />}
+      {subTab === 'github_supervisor' && <GitHubSupervisorPanel />}
       {subTab === 'youtube_plugins' && <YouTubePluginsPanel />}
     </div>
   );

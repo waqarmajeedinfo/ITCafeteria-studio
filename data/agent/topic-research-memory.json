@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-20T15:40:48.726Z",
+  "lastUpdated": "2026-12-20T18:38:50.776Z",
   "channels": {
     "itcafeteria": {
       "patternCursor": 8,
@@ -40,6 +40,23 @@
       ],
       "lastRunAt": "2026-12-20T15:40:48.726Z",
       "lastPatternId": "security-scam-urgent-alert"
+    },
+    "v6_selftest__itcafeteria": {
+      "patternCursor": 1,
+      "appCursor": 3,
+      "keywordCursor": 0,
+      "totalRuns": 1,
+      "seenTitles": [
+        "Top AI Freelancing Skills To Learn For 2026",
+        "Future In-Demand Jobs You Can Start Today",
+        "Freelance Data Science Jobs Step-by-Step",
+        "Avoid Fake Fixes In GitHub Issues & Codex",
+        "Google Research Breakthroughs For Agentic Era",
+        "Accounting & Finance Tech Security Breakdown"
+      ],
+      "seenKeywords": [],
+      "lastRunAt": "2026-12-20T18:38:50.776Z",
+      "lastPatternId": "youtube-outlier-breakout"
     }
   }
 }

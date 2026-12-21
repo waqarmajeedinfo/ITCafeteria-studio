@@ -36,7 +36,8 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
-  ArrowLeft
+  ArrowLeft,
+  Rocket
 } from 'lucide-react';
 
 import {
@@ -499,6 +500,34 @@ export const PendingQueueTracker: React.FC<PendingQueueTrackerProps> = ({ onNavi
           </div>
         </div>
       </div>
+
+      {/* Dedicated Staging Area Trigger — Positioned Directly Beneath Pending & Queue */}
+      <button
+        type="button"
+        onClick={() => onNavigateTab?.('staging')}
+        className="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-cyan-950/60 border border-emerald-500/40 hover:border-emerald-400 text-left shadow-lg shadow-emerald-950/40 transition-all cursor-pointer group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
+            <Rocket className="w-4 h-4 text-emerald-300" />
+          </div>
+          <div>
+            <div className="text-sm font-bold text-white flex items-center gap-2">
+              <span>Staging Area &amp; YouTube Publish Hub</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold uppercase">
+                Stage 4
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-300 mt-0.5">
+              Shotstack JSON directives, auto v3.45 Thumbnail (@WM25-1, 9:16, 20% margins), aur one-click YouTube Publish control kholein.
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 group-hover:bg-emerald-500 text-white text-xs font-bold shrink-0 transition-colors">
+          <span>Open Staging Area</span>
+          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+        </span>
+      </button>
 
       {/* Filter Bar & View Mode Toggle */}
       <div className="flex items-center justify-between gap-2 p-2 bg-slate-900/90 border border-slate-800 rounded-2xl flex-wrap">

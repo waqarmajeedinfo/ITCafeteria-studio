@@ -36,6 +36,7 @@ import {
 import { publishStoryDirectly } from '../lib/publishedLibraryStore';
 import { recordDialogueEdit, addPhoneticRule } from '../lib/phoneticDictionaryStore';
 import { rewriteCompleteStoryPackage, rewriteSingleScene } from '../lib/storyTopicGenerator';
+import { userAuthManager } from '../lib/userAuthStore';
 
 export interface StoryIdea {
   title: string;
@@ -391,6 +392,7 @@ export const StoryPackageView: React.FC<StoryPackageViewProps> = ({
   const [copiedPackageItem, setCopiedPackageItem] = useState<string | null>(null);
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [savedFeedback, setSavedFeedback] = useState<boolean>(false);
+  const [publishingToStaging, setPublishingToStaging] = useState<boolean>(false);
   const [copiedPrompt, setCopiedPrompt] = useState<boolean>(false);
 
   // Status tracking (local sync with prop or internal direct publish)
@@ -455,23 +457,71 @@ export const StoryPackageView: React.FC<StoryPackageViewProps> = ({
     }
   };
 
-  // Direct Publish / Toggle handler
-  const handleDirectPublishOrToggle = () => {
-    if (onTogglePublish) {
-      onTogglePublish();
-      setCurrentStatus((prev) => (prev === 'published' ? 'pending' : 'published'));
+  // Distinct Publish Action: Sole trigger for Stage 3 (Script -> Shotstack JSON -> v3.45 Thumbnail -> Staging Area)
+  const handleDirectPublishOrToggle = async () => {
+    if (currentStatus === 'published') {
+      if (onTogglePublish) {
+        onTogglePublish();
+      } else {
+        updatePendingStoryStatus(storyId || story.title, 'pending');
+      }
+      setCurrentStatus('pending');
+      showToast('Story wapas Pending haalat mein move ho gayi.');
       return;
     }
 
-    // Direct publish workflow: moves story immediately into Published Library & pending queue
-    if (currentStatus === 'published') {
-      setCurrentStatus('pending');
-      updatePendingStoryStatus(storyId || story.title, 'pending');
-      showToast('Story wapas Pending haalat mein move ho gayi.');
-    } else {
-      publishStoryDirectly(story, storyId);
-      setCurrentStatus('published');
-      showToast('✅ Story Published Videos Library mein move kar di gayi!');
+    setPublishingToStaging(true);
+    try {
+      const token = userAuthManager.getToken();
+      const channelId = String(story.channelName || '').toLowerCase().includes('beauty')
+        ? 'beautyhub'
+        : 'itcafeteria';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers['x-user-token'] = token;
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const resp = await fetch('/api/pipeline/publish-to-staging', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          channelId,
+          title: story.title,
+          description: story.description,
+          tags: story.tags,
+          aspectRatio: story.categoryId === 9 ? '16:9' : '9:16',
+          characterTag: story.characterTag,
+          scenes: (story.scenes || []).map((sc) => ({
+            num: sc.num,
+            durationSec: 10,
+            dialogue: sc.dialogue,
+            visual: sc.visual,
+            script: sc.script,
+          })),
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+
+      if (resp.ok && data.ok) {
+        if (onTogglePublish) {
+          onTogglePublish();
+        } else {
+          publishStoryDirectly(story, storyId);
+        }
+        setCurrentStatus('published');
+        const thumbTag = data?.item?.thumbnail?.characterTag || '@WM25-1';
+        const shotStatus = data?.item?.renderStatus === 'queued_external'
+          ? 'Shotstack render queued'
+          : 'Shotstack JSON directive ready';
+        showToast(`✅ Stage 3 -> Staging Area! ${shotStatus} + v3.45 Thumbnail (${thumbTag}). Open Staging Area for YouTube Publish.`);
+      } else {
+        showToast(`⚠️ Stage 3 dispatch blocked: ${data?.error || 'Login required before Publish dispatch.'}`);
+      }
+    } catch (err: any) {
+      showToast(`⚠️ Stage 3 network error: ${err?.message || 'Unable to reach pipeline API.'}`);
+    } finally {
+      setPublishingToStaging(false);
     }
   };
 
@@ -1534,7 +1584,7 @@ export const StoryPackageView: React.FC<StoryPackageViewProps> = ({
 
           {/* Unified Controls: 1. Save (Pending me bhejein), 2. Publish / Revert, 3. Delete */}
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            {/* Control 1: Save to Pending Queue */}
+            {/* Control 1: Save to Pending Queue (Draft only — zero automated pipeline trigger) */}
             <button
               type="button"
               onClick={handleSaveToPendingQueue}
@@ -1543,34 +1593,41 @@ export const StoryPackageView: React.FC<StoryPackageViewProps> = ({
                   ? 'bg-emerald-950 border border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/50'
                   : 'bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400'
               }`}
-              title="Story ko Pending Queue aur state mein save karein"
+              title="Strictly Save Draft to Management & Queue — no automated pipeline trigger"
             >
               {savedFeedback ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-300 font-bold">✓ Saved in Pending!</span>
+                  <span className="text-emerald-300 font-bold">✓ Saved Draft!</span>
                 </>
               ) : (
                 <>
                   <BookmarkCheck className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Save (Pending me bhejein)</span>
+                  <span>Save (Draft Only)</span>
                 </>
               )}
             </button>
 
-            {/* Control 2: Direct Publish Button — ALWAYS SHOWN TOGETHER WITH SAVE */}
+            {/* Control 2: Publish — SOLE Trigger for Stage 3 Shotstack Dispatch -> v3.45 Thumbnail -> Staging Area */}
             <button
               type="button"
-              onClick={handleDirectPublishOrToggle}
-              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer ${
+              onClick={() => void handleDirectPublishOrToggle()}
+              disabled={publishingToStaging}
+              className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-lg transition-all cursor-pointer disabled:opacity-60 ${
                 currentStatus === 'published'
                   ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
                   : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-emerald-600/30 ring-2 ring-emerald-400/40'
               }`}
-              title={currentStatus === 'published' ? 'Wapas Pending haalat mein move karein' : 'Story ko foran Published Library mein move karein'}
+              title={currentStatus === 'published' ? 'Wapas Pending haalat mein move karein' : 'Trigger Stage 3: Shotstack JSON dispatch + v3.45 Thumbnail -> Staging Area'}
             >
               <Check className="w-3.5 h-3.5" />
-              <span>{currentStatus === 'published' ? 'Return to Pending' : 'Publish'}</span>
+              <span>
+                {publishingToStaging
+                  ? 'Dispatching Stage 3...'
+                  : currentStatus === 'published'
+                  ? 'Return to Pending'
+                  : 'Publish (Stage 3 -> Staging)'}
+              </span>
             </button>
 
             {/* Control 3: Delete Story */}

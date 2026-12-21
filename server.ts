@@ -42,6 +42,13 @@ import { registerUgcRoutes } from './server_ugc';
 import { registerYouTubeAgentRoutes } from './server_youtube_agent';
 import { registerYouTubePublishingRoutes } from './youtube-publishing';
 import { registerYouTubePluginsRoutes, buildUnifiedLiveStudioContext } from './server_youtube_plugins';
+import {
+  registerMasterPipelineRoutes,
+  acquireExclusiveLock,
+  releaseExclusiveLock,
+  recordSelfHealingAudit,
+} from './server_master_pipeline';
+import { registerGitHubSupervisorRoutes } from './server_github_supervisor';
 import { getBeatsForCategory, resolveEffectiveCategory } from './src/lib/categoryStoryModules';
 import {
   getScriptProvidersStatus,
@@ -518,32 +525,68 @@ app.post('/api/agent/copilot/live-session', async (req, res) => {
     const ai = getAiClient();
     const liveCtx = buildUnifiedLiveStudioContext(String(channelId || 'itcafeteria'));
 
+    const liveTenantKey = String(username || 'waqarmajeedinfo').trim();
+    const liveChannelKey = String(channelId || 'itcafeteria').trim();
+
     if (action === 'start') {
+      const lockRes = acquireExclusiveLock({
+        kind: 'golive',
+        tenantId: liveTenantKey,
+        channelId: liveChannelKey,
+        ownerUsername: liveTenantKey,
+        topic: String(currentTopic || 'Live Broadcast'),
+      });
+      if (!lockRes.acquired) {
+        recordSelfHealingAudit({
+          tenantId: liveTenantKey,
+          channelId: liveChannelKey,
+          stage: 'golive_copilot',
+          ok: false,
+          summary: `Suppressed duplicate Go Live trigger (#${lockRes.lock.suppressedTriggers}) on "${liveChannelKey}" — active session ${lockRes.lock.sessionId}.`,
+          errorMessage: 'LOCK_CONFLICT',
+        });
+        return res.status(409).json({
+          ok: false,
+          locked: true,
+          suppressed: true,
+          message: 'Go Live session pehle se active hai — duplicate trigger block kar diya gaya hai.',
+          lock: lockRes.lock,
+          liveContext: liveCtx,
+        });
+      }
       const startLog = {
         id: `live-${Date.now()}`,
         timestamp: new Date().toISOString(),
         type: 'live_session',
         summary: `Started Live Co-Pilot on: ${currentTopic}`,
-        learnedTakeaway: `Waqar Bhai initiated live broadcasting/recording for topic '${currentTopic}' (${liveCtx.secrets16Rotation.nextApp} queued in 16-app cycle). Continuous voice dialogue and pacing assistance activated.`,
+        learnedTakeaway: `Waqar Bhai initiated exclusive live session (${lockRes.lock.sessionId}) for '${currentTopic}' (${liveCtx.secrets16Rotation.nextApp} queued in 16-app cycle).`,
         category: 'Live Broadcasting'
       };
       current.interactionHistory = [startLog, ...(current.interactionHistory || [])].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: 'active', message: 'Live Co-Pilot active!', log: startLog, liveContext: liveCtx });
+      recordSelfHealingAudit({
+        tenantId: liveTenantKey,
+        channelId: liveChannelKey,
+        stage: 'golive_copilot',
+        ok: true,
+        summary: `Acquired exclusive Go Live lock (${lockRes.lock.sessionId}) for "${currentTopic}".`,
+      });
+      return res.json({ ok: true, status: 'active', message: 'Live Co-Pilot active (Exclusive Lock acquired)!', lock: lockRes.lock, log: startLog, liveContext: liveCtx });
     }
 
     if (action === 'stop') {
+      releaseExclusiveLock({ kind: 'golive', tenantId: liveTenantKey, channelId: liveChannelKey });
       const stopLog = {
         id: `live-${Date.now()}`,
         timestamp: new Date().toISOString(),
         type: 'live_session',
         summary: `Concluded Live Co-Pilot session (${Math.floor(elapsedTime / 60)}m ${elapsedTime % 60}s)`,
-        learnedTakeaway: `Completed live recording on ${currentTopic}. Stored session in interaction memory.`,
+        learnedTakeaway: `Completed live recording on ${currentTopic}. Exclusive lock released cleanly.`,
         category: 'Live Broadcasting'
       };
       current.interactionHistory = [stopLog, ...(current.interactionHistory || [])].slice(0, 50);
       saveCompanionMemory(current, username);
-      return res.json({ ok: true, status: 'stopped', message: 'Live session recorded to persistent memory.', log: stopLog, liveContext: liveCtx });
+      return res.json({ ok: true, status: 'stopped', message: 'Live session ended & exclusive lock released.', log: stopLog, liveContext: liveCtx });
     }
 
     // Dynamic continuous dialogue synced with live studio context
@@ -2759,6 +2802,8 @@ registerUgcRoutes(app);
 registerYouTubeAgentRoutes(app);
 registerYouTubePublishingRoutes(app);
 registerYouTubePluginsRoutes(app);
+registerMasterPipelineRoutes(app);
+registerGitHubSupervisorRoutes(app);
 
 // Never let unmatched /api/* routes fall through to SPA HTML (<!doctype html>)
 app.all('/api/*', (req, res) => {

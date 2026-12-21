@@ -1,5 +1,29 @@
 [
   {
+    "id": "audit-1797791867345-e264bb",
+    "timestamp": "2026-12-20T18:37:47.345Z",
+    "userId": "user-1797791867325-05ef84",
+    "username": "v6_selftest_1797791867303",
+    "role": "standard",
+    "action": "LOGIN_BLOCKED_PENDING_APPROVAL",
+    "details": "Standard user @v6_selftest_1797791867303 login blocked: Account is Inactive or awaiting Super Admin approval.",
+    "targetFile": "user-data/v6_selftest_1797791867303",
+    "ip": "127.0.0.1",
+    "status": "LOCAL_LOGGED"
+  },
+  {
+    "id": "audit-1797791867328-2c27ad",
+    "timestamp": "2026-12-20T18:37:47.328Z",
+    "userId": "user-1797791867325-05ef84",
+    "username": "v6_selftest_1797791867303",
+    "role": "standard",
+    "action": "USER_REGISTERED_PENDING_APPROVAL",
+    "details": "New standard user account registered: @v6_selftest_1797791867303. Pending Admin approval before login access is granted. Dedicated repo directory initialized: user-data/v6_selftest_1797791867303",
+    "targetFile": "user-data/v6_selftest_1797791867303",
+    "ip": "127.0.0.1",
+    "status": "LOCAL_LOGGED"
+  },
+  {
     "id": "audit-1795195774271-cfe15a",
     "timestamp": "2026-11-20T17:29:34.271Z",
     "userId": "user-admin-info-01",
