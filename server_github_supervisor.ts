@@ -422,7 +422,7 @@ function scoreRepository(params: {
   };
 }
 
-async function analyzeRepository(slug: string): Promise<RepoIntelligenceReport> {
+export async function analyzeRepository(slug: string): Promise<RepoIntelligenceReport> {
   const fetchedAt = new Date().toISOString();
   const [owner, repoName] = slug.split('/');
   const safeSlug = `${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}`;
@@ -773,6 +773,87 @@ export function tuneSupervisorPolling(intervalMinutes: number, enabled = true): 
   });
   restartScheduler();
   return updated;
+}
+
+export function addRepositoryToWatchlist(slug: string): SupervisorSnapshot {
+  const current = loadSnapshot();
+  const clean = sanitizeRepos([slug, ...current.config.repos]);
+  const updated = overwriteSnapshotAtomic({
+    ...current,
+    config: { ...current.config, repos: clean },
+  });
+  return updated;
+}
+
+export interface DiscoveredRepoCandidate {
+  repo: string;
+  url: string;
+  description: string;
+  stars: number;
+  forks: number;
+  language: string | null;
+  license: string | null;
+  updatedAt: string | null;
+  archived: boolean;
+}
+
+export async function searchGitHubRepositories(
+  rawQuery: string,
+  preferPermissiveLicense: boolean,
+  limit = 6
+): Promise<{ ok: boolean; items: DiscoveredRepoCandidate[]; usedLicenseFilter: boolean; error?: string }> {
+  const cleanQuery = String(rawQuery || '')
+    .replace(/[\r\n\t\x00-\x1f\x7f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  if (cleanQuery.length < 2) {
+    return { ok: false, items: [], usedLicenseFilter: false, error: 'Search keyword must be at least 2 characters.' };
+  }
+
+  const perPage = Math.max(1, Math.min(10, Math.round(limit)));
+  const mapItems = (rawItems: any[]): DiscoveredRepoCandidate[] =>
+    rawItems
+      .filter((it) => it && typeof it.full_name === 'string' && REPO_SLUG_REGEX.test(it.full_name))
+      .map((it) => ({
+        repo: String(it.full_name),
+        url: `https://github.com/${it.full_name.split('/').map(encodeURIComponent).join('/')}`,
+        description: String(it.description || '').slice(0, 200),
+        stars: Number(it.stargazers_count) || 0,
+        forks: Number(it.forks_count) || 0,
+        language: it.language ? String(it.language) : null,
+        license: it.license?.spdx_id ? String(it.license.spdx_id) : null,
+        updatedAt: it.pushed_at ? String(it.pushed_at) : null,
+        archived: Boolean(it.archived),
+      }))
+      .filter((it) => !it.archived);
+
+  const searchOnce = async (q: string) => {
+    const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=${perPage}`;
+    return fetchGitHubJson<{ items?: any[] }>(url);
+  };
+
+  const first = await searchOnce(cleanQuery);
+  if (!first.ok) {
+    return { ok: false, items: [], usedLicenseFilter: false, error: first.error || 'GitHub search failed.' };
+  }
+
+  let items = mapItems(Array.isArray(first.data?.items) ? first.data!.items : []);
+  const hasPermissive = items.some((it) => Boolean(it.license && /^(MIT|Apache-2\.0)$/i.test(it.license)));
+  let usedLicenseFilter = false;
+
+  if (preferPermissiveLicense && !hasPermissive) {
+    const filtered = await searchOnce(`${cleanQuery} (license:mit OR license:apache-2.0)`);
+    if (filtered.ok) {
+      const filteredItems = mapItems(Array.isArray(filtered.data?.items) ? filtered.data!.items : []);
+      if (filteredItems.length > 0) {
+        items = filteredItems;
+        usedLicenseFilter = true;
+      }
+    }
+  }
+
+  return { ok: true, items: items.slice(0, perPage), usedLicenseFilter };
 }
 
 export function resetSupervisorMemorySlot(): SupervisorSnapshot {

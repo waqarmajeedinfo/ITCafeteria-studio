@@ -2,7 +2,11 @@ import type { Express, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { GoogleGenAI } from '@google/genai';
 import {
+  analyzeRepository,
+  addRepositoryToWatchlist,
+  searchGitHubRepositories,
   getSupervisorSnapshotReadOnly,
   runSupervisorCycle,
   tuneSupervisorPolling,
@@ -47,6 +51,51 @@ function clampRange(raw: unknown, min: number, max: number, fallback: number): n
   const n = Math.round(Number(raw));
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
+}
+
+function parseGitHubRepoInput(raw: unknown): { ok: boolean; slug: string; error?: string } {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed || trimmed.length > 200) {
+    return { ok: false, slug: '', error: 'Valid GitHub owner/repo or https://github.com/owner/repo URL required.' };
+  }
+
+  let candidate = trimmed;
+  if (/^https?:\/\//i.test(trimmed)) {
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return { ok: false, slug: '', error: 'Malformed GitHub repository URL.' };
+    }
+    if (parsed.protocol !== 'https:' || (parsed.hostname !== 'github.com' && parsed.hostname !== 'www.github.com')) {
+      return { ok: false, slug: '', error: 'Only https://github.com/owner/repo URLs are allowed.' };
+    }
+    const parts = parsed.pathname.split('/').filter(Boolean);
+    if (parts.length < 2) {
+      return { ok: false, slug: '', error: 'GitHub URL must include both owner and repository name.' };
+    }
+    candidate = `${parts[0]}/${parts[1]}`;
+  }
+
+  candidate = candidate.replace(/\.git$/i, '').replace(/\/+$/, '');
+  const [owner = '', repo = ''] = candidate.split('/');
+  if (
+    candidate.split('/').length !== 2 ||
+    owner === '.' || owner === '..' || repo === '.' || repo === '..' ||
+    !REPO_SLUG_REGEX.test(candidate)
+  ) {
+    return { ok: false, slug: '', error: 'Use valid owner/repo format (letters, numbers, _, ., - only).' };
+  }
+  return { ok: true, slug: candidate };
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
 }
 
 function normalizeWhatsAppNumber(raw: unknown): { ok: boolean; value: string; error?: string } {
@@ -98,8 +147,74 @@ export interface MemoryHealthSnapshot {
   uiFreezeRisk: 'LOW' | 'ELEVATED';
 }
 
+export interface AgentAlignmentRecord {
+  model: string;
+  alignedAt: string;
+  alignmentSummary: string;
+  globalDirective: string;
+  frictionEliminated: string[];
+  directivesAppliedCount: number;
+  buffersFlushed: boolean;
+}
+
+export interface QueuedIntegrationModule {
+  repo: string;
+  url: string;
+  license: string | null;
+  utilityScore: number;
+  queuedAt: string;
+  status: 'QUEUED_FOR_WIRING' | 'APPROVED_BY_ADMIN';
+  targetStage: string;
+  securityChecks: Array<{ check: string; passed: boolean; detail: string }>;
+  pipelinePlan: {
+    forkPlan: string;
+    apiWrapperIsolation: string;
+    eventTriggerWiring: string;
+  };
+}
+
+export interface RepoScanResult {
+  repo: string;
+  url: string;
+  scannedAt: string;
+  verdict: 'CLEARED_QUEUED' | 'BLOCKED_LICENSE' | 'SCAN_ERROR';
+  license: string | null;
+  licenseCleared: boolean;
+  utilityScore: number;
+  primaryLanguage: string | null;
+  typescriptCompatible: boolean;
+  dockerCompatible: boolean;
+  summary: string;
+  securityChecks: Array<{ check: string; passed: boolean; detail: string }>;
+  queuedForIntegration: boolean;
+}
+
+export interface DiscoveryCandidateView {
+  repo: string;
+  url: string;
+  description: string;
+  stars: number;
+  forks: number;
+  language: string | null;
+  license: string | null;
+  licenseCleared: boolean;
+  queued: boolean;
+  verdict: 'CLEARED_QUEUED' | 'CLEARED_CANDIDATE' | 'BLOCKED_LICENSE';
+}
+
+export interface RepoDiscoveryRecord {
+  originalQuery: string;
+  searchQueryUsed: string;
+  queryExpandedByAi: boolean;
+  usedLicenseFilter: boolean;
+  discoveredAt: string;
+  totalFound: number;
+  autoQueuedRepo: string | null;
+  candidates: DiscoveryCandidateView[];
+}
+
 export interface JarvisPaajiSnapshot {
-  schemaVersion: '1.1';
+  schemaVersion: '1.3';
   identity: {
     name: 'JARVIS PAAJI';
     role: 'Go-Live Meta-Supervisor — Autonomous Governance, Human Communication & WhatsApp Broadcast Engine';
@@ -129,6 +244,10 @@ export interface JarvisPaajiSnapshot {
     agents: SubAgentKpiEntry[];
   };
   integrationBlueprints: IntegrationBlueprint[];
+  queuedIntegrations: QueuedIntegrationModule[];
+  lastRepoScan: RepoScanResult | null;
+  lastDiscovery: RepoDiscoveryRecord | null;
+  lastAlignment: AgentAlignmentRecord | null;
   adminDecisions: Record<string, { decision: AdminOverrideDecision; note: string; decidedAt: string }>;
   promptOverrides: Record<string, { injectedPrompt: string; reason: string; tunedAt: string }>;
   whatsappBroadcast: {
@@ -473,6 +592,10 @@ function runGovernanceAudit(options?: {
   tuningActionsExtra?: string[];
   adminDecisionsOverride?: Record<string, { decision: AdminOverrideDecision; note: string; decidedAt: string }>;
   existingOverrides?: Record<string, { injectedPrompt: string; reason: string; tunedAt: string }>;
+  queuedIntegrationsOverride?: QueuedIntegrationModule[];
+  lastRepoScanOverride?: RepoScanResult | null;
+  lastDiscoveryOverride?: RepoDiscoveryRecord | null;
+  lastAlignmentOverride?: AgentAlignmentRecord | null;
   cycleIncrement?: number;
   lastAutoHealAt?: string | null;
 }): JarvisPaajiSnapshot {
@@ -549,8 +672,19 @@ function runGovernanceAudit(options?: {
   const belowThresholdCount = agents.filter((a) => a.utilityPrecision < effectiveConfig.kpiThresholdPercent).length;
   const nowIso = new Date().toISOString();
 
+  const queuedIntegrations = (options?.queuedIntegrationsOverride ?? prev?.queuedIntegrations ?? []).slice(0, 8);
+  const lastRepoScan = options?.lastRepoScanOverride !== undefined
+    ? options.lastRepoScanOverride
+    : (prev?.lastRepoScan ?? null);
+  const lastDiscovery = options?.lastDiscoveryOverride !== undefined
+    ? options.lastDiscoveryOverride
+    : (prev?.lastDiscovery ?? null);
+  const lastAlignment = options?.lastAlignmentOverride !== undefined
+    ? options.lastAlignmentOverride
+    : (prev?.lastAlignment ?? null);
+
   const snapshot: JarvisPaajiSnapshot = {
-    schemaVersion: '1.1',
+    schemaVersion: '1.3',
     identity: {
       name: 'JARVIS PAAJI',
       role: 'Go-Live Meta-Supervisor — Autonomous Governance, Human Communication & WhatsApp Broadcast Engine',
@@ -580,6 +714,10 @@ function runGovernanceAudit(options?: {
       agents,
     },
     integrationBlueprints: blueprints,
+    queuedIntegrations,
+    lastRepoScan,
+    lastDiscovery,
+    lastAlignment,
     adminDecisions,
     promptOverrides: nextOverrides,
     whatsappBroadcast: {
@@ -609,6 +747,11 @@ function loadMetaSnapshot(): JarvisPaajiSnapshot {
       const parsed = JSON.parse(fs.readFileSync(STATE_FILE, 'utf-8')) as JarvisPaajiSnapshot;
       if (parsed && parsed.identity?.name === 'JARVIS PAAJI') {
         parsed.config = { ...buildDefaultConfig(), ...(parsed.config || {}) };
+        parsed.queuedIntegrations = Array.isArray(parsed.queuedIntegrations) ? parsed.queuedIntegrations.slice(0, 8) : [];
+        parsed.lastRepoScan = parsed.lastRepoScan ?? null;
+        parsed.lastDiscovery = parsed.lastDiscovery ?? null;
+        parsed.lastAlignment = parsed.lastAlignment ?? null;
+        parsed.schemaVersion = '1.3';
         latestMetaSnapshot = parsed;
         return latestMetaSnapshot;
       }
@@ -815,7 +958,11 @@ export function registerJarvisPaajiRoutes(app: Express): void {
       autoTune: false,
       adminDecisionsOverride: current.adminDecisions,
       existingOverrides: {},
-      tuningActionsExtra: ['Directive 4 executed: flushed & overwrote JARVIS PAAJI and GitHub Monitor buffers cleanly.'],
+      queuedIntegrationsOverride: current.queuedIntegrations,
+      lastRepoScanOverride: null,
+      lastDiscoveryOverride: null,
+      lastAlignmentOverride: null,
+      tuningActionsExtra: ['Directive 3 executed: flushed & overwrote JARVIS PAAJI and GitHub Monitor buffers cleanly.'],
       cycleIncrement: 1,
     });
     res.json({ ok: true, snapshot: serializeSnapshot(snapshot) });
@@ -827,5 +974,402 @@ export function registerJarvisPaajiRoutes(app: Express): void {
       cycleIncrement: 0,
     });
     res.json({ ok: true, whatsappBroadcast: snapshot.whatsappBroadcast, snapshot: serializeSnapshot(snapshot) });
+  });
+
+  // Directive 1: Google Autonomous Agent Alignment Engine via @google/genai Interactions API
+  app.post('/api/jarvis-paaji/align-agents', async (_req: Request, res: Response) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      return res.status(503).json({
+        ok: false,
+        error: 'GEMINI_API_KEY configured nahi hai. Settings > Secrets panel mein apni Gemini API key attach karein taake Google Agent Alignment chal sake.',
+      });
+    }
+
+    const current = loadMetaSnapshot();
+    const modelName = 'gemini-helium';
+    const agentPayload = current.kpiLedger.agents.slice(0, 16).map((a) => ({
+      id: a.id,
+      name: a.name,
+      category: a.category,
+      utilityPrecision: a.utilityPrecision,
+      status: a.status,
+      errorCount: a.errorCount,
+      lastResult: a.lastResult.slice(0, 120),
+    }));
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: modelName,
+        store: false,
+        system_instruction:
+          'You are JARVIS PAAJI, the Go-Live Meta-Supervisor for IT Cafeteria Studio. ' +
+          'Align downstream sub-agents to eliminate operational friction and enforce strict zero-filler Roman Urdu Power Automate / No-Code content delivery. ' +
+          'Never use Urdu/Arabic script — use crisp Roman Urdu / English only. Return valid JSON matching the requested schema.',
+        input: JSON.stringify({
+          kpiThresholdPercent: current.kpiLedger.thresholdPercent,
+          utilityThresholdPercent: current.config.utilityThresholdPercent,
+          strictLicenseGateEnabled: current.config.strictLicenseGateEnabled,
+          githubPollingIntervalMinutes: current.config.pollingIntervalMinutes,
+          activeFailureCodes: current.selfHealingSummary.activeFailureCodes,
+          subAgents: agentPayload,
+        }),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              alignmentSummary: { type: 'string' },
+              globalDirective: { type: 'string' },
+              frictionEliminated: { type: 'array', items: { type: 'string' } },
+              agentDirectives: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    agentId: { type: 'string' },
+                    action: { type: 'string' },
+                    tunedPrompt: { type: 'string' },
+                  },
+                  required: ['agentId', 'action', 'tunedPrompt'],
+                },
+              },
+            },
+            required: ['alignmentSummary', 'globalDirective', 'frictionEliminated', 'agentDirectives'],
+          },
+        },
+      });
+
+      const rawText = (interaction.output_text || '').trim();
+      if (!rawText) {
+        return res.status(502).json({ ok: false, error: 'Google Interactions API returned empty alignment output.' });
+      }
+      const parsed = JSON.parse(rawText) as {
+        alignmentSummary?: string;
+        globalDirective?: string;
+        frictionEliminated?: string[];
+        agentDirectives?: Array<{ agentId?: string; action?: string; tunedPrompt?: string }>;
+      };
+
+      const validIds = new Set(current.kpiLedger.agents.map((a) => a.id));
+      const nowIso = new Date().toISOString();
+      const nextOverrides: Record<string, { injectedPrompt: string; reason: string; tunedAt: string }> = {};
+      const directives = Array.isArray(parsed.agentDirectives) ? parsed.agentDirectives : [];
+      let appliedCount = 0;
+
+      for (const dir of directives) {
+        const id = String(dir?.agentId || '').trim();
+        const prompt = String(dir?.tunedPrompt || '').trim().slice(0, 480);
+        if (!id || !prompt || !validIds.has(id)) continue;
+        nextOverrides[id] = {
+          injectedPrompt: `[GOOGLE ALIGNED | ${modelName}] ${prompt}`,
+          reason: String(dir?.action || 'Zero-filler Roman Urdu alignment').slice(0, 120),
+          tunedAt: nowIso,
+        };
+        appliedCount += 1;
+      }
+
+      const alignmentRecord: AgentAlignmentRecord = {
+        model: modelName,
+        alignedAt: nowIso,
+        alignmentSummary: String(parsed.alignmentSummary || 'Alignment complete.').slice(0, 320),
+        globalDirective: String(parsed.globalDirective || 'Enforce zero-filler Roman Urdu output across all sub-agents.').slice(0, 280),
+        frictionEliminated: Array.isArray(parsed.frictionEliminated)
+          ? parsed.frictionEliminated.slice(0, 5).map((s) => String(s).slice(0, 120))
+          : [],
+        directivesAppliedCount: appliedCount,
+        buffersFlushed: true,
+      };
+
+      const snapshot = runGovernanceAudit({
+        autoTune: false,
+        existingOverrides: nextOverrides,
+        lastAlignmentOverride: alignmentRecord,
+        tuningActionsExtra: [`Google Agent Alignment (${modelName}) synced ${appliedCount} sub-agent(s) and flushed buffers.`],
+        cycleIncrement: 1,
+        lastAutoHealAt: nowIso,
+      });
+
+      return res.json({ ok: true, alignment: alignmentRecord, snapshot: serializeSnapshot(snapshot) });
+    } catch (err: any) {
+      const msg = String(err?.message || 'Google Agent Alignment call failed.');
+      const status = /401|403|API_KEY_INVALID|PERMISSION_DENIED/i.test(msg)
+        ? 403
+        : /429|RESOURCE_EXHAUSTED/i.test(msg)
+        ? 429
+        : 502;
+      return res.status(status).json({
+        ok: false,
+        error: `${msg} (Check Settings > Secrets if API key or quota is involved.)`,
+      });
+    }
+  });
+
+  // Directive 2: Interactive GitHub Repository Search (direct URL/slug OR topic/keyword discovery) & Auto-Integration Queue
+  app.post('/api/jarvis-paaji/repo-scan', async (req: Request, res: Response) => {
+    const rawQuery = String(req.body?.repo ?? '').trim();
+    if (!rawQuery || rawQuery.length > 200) {
+      return res.status(400).json({ ok: false, error: 'Enter a GitHub URL/slug (owner/repo) or a descriptive topic/keyword.' });
+    }
+
+    const current = loadMetaSnapshot();
+    const scannedAt = new Date().toISOString();
+
+    const isUrl = /^https?:\/\//i.test(rawQuery);
+    const isDirectSlug = !isUrl && !/\s/.test(rawQuery) && rawQuery.split('/').length === 2;
+
+    let slug = '';
+    let discoveryRecord: RepoDiscoveryRecord | null = null;
+    let mode: 'direct' | 'discovery' = 'direct';
+
+    if (isUrl || isDirectSlug) {
+      const parsedInput = parseGitHubRepoInput(rawQuery);
+      if (!parsedInput.ok) {
+        return res.status(400).json({ ok: false, error: parsedInput.error });
+      }
+      slug = parsedInput.slug;
+    } else {
+      mode = 'discovery';
+      const cleanTopic = rawQuery.replace(/[\r\n\t\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanTopic.length < 2) {
+        return res.status(400).json({ ok: false, error: 'Topic or keyword must be at least 2 characters.' });
+      }
+
+      let searchQueryUsed = cleanTopic;
+      let queryExpandedByAi = false;
+
+      // Optional Gemini query distillation (only when GEMINI_API_KEY is attached; never fabricated)
+      const ai = getGeminiClient();
+      if (ai) {
+        try {
+          const interaction = await ai.interactions.create({
+            model: 'gemini-helium',
+            store: false,
+            system_instruction:
+              'Convert the user automation idea into 2 to 4 concise GitHub search keywords (English, no quotes, no punctuation, no commentary).',
+            input: cleanTopic,
+          });
+          const distilled = String(interaction.output_text || '')
+            .replace(/[\r\n\t\x00-\x1f\x7f]/g, ' ')
+            .replace(/["'`]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 80);
+          if (distilled.length >= 2) {
+            searchQueryUsed = distilled;
+            queryExpandedByAi = true;
+          }
+        } catch {
+          // Proceed transparently with direct user keyword query
+        }
+      }
+
+      const searchRes = await searchGitHubRepositories(
+        searchQueryUsed,
+        current.config.strictLicenseGateEnabled,
+        6
+      );
+      if (!searchRes.ok) {
+        return res.status(502).json({ ok: false, error: searchRes.error || 'GitHub discovery search failed.' });
+      }
+      if (searchRes.items.length === 0) {
+        const emptyDiscovery: RepoDiscoveryRecord = {
+          originalQuery: cleanTopic,
+          searchQueryUsed,
+          queryExpandedByAi,
+          usedLicenseFilter: searchRes.usedLicenseFilter,
+          discoveredAt: scannedAt,
+          totalFound: 0,
+          autoQueuedRepo: null,
+          candidates: [],
+        };
+        const snapshot = runGovernanceAudit({
+          autoTune: false,
+          lastDiscoveryOverride: emptyDiscovery,
+          tuningActionsExtra: [`GitHub discovery found 0 repositories for "${searchQueryUsed}".`],
+          cycleIncrement: 0,
+        });
+        return res.json({ ok: true, mode, discovery: emptyDiscovery, scan: null, snapshot: serializeSnapshot(snapshot) });
+      }
+
+      const clearedFirst = searchRes.items.find((it) =>
+        current.config.strictLicenseGateEnabled ? isStrictPermissiveLicense(it.license) : true
+      );
+      slug = clearedFirst ? clearedFirst.repo : searchRes.items[0].repo;
+
+      discoveryRecord = {
+        originalQuery: cleanTopic,
+        searchQueryUsed,
+        queryExpandedByAi,
+        usedLicenseFilter: searchRes.usedLicenseFilter,
+        discoveredAt: scannedAt,
+        totalFound: searchRes.items.length,
+        autoQueuedRepo: clearedFirst ? clearedFirst.repo : null,
+        candidates: searchRes.items.map((it) => {
+          const cleared = current.config.strictLicenseGateEnabled ? isStrictPermissiveLicense(it.license) : true;
+          const isAutoQueued = Boolean(clearedFirst && it.repo === clearedFirst.repo);
+          return {
+            repo: it.repo,
+            url: it.url,
+            description: it.description,
+            stars: it.stars,
+            forks: it.forks,
+            language: it.language,
+            license: it.license,
+            licenseCleared: cleared,
+            queued: isAutoQueued,
+            verdict: isAutoQueued ? 'CLEARED_QUEUED' : cleared ? 'CLEARED_CANDIDATE' : 'BLOCKED_LICENSE',
+          };
+        }),
+      };
+    }
+
+    const [owner, repoName] = slug.split('/');
+    const safeAdapterName = repoName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'module';
+
+    try {
+      const report = await analyzeRepository(slug);
+      if (report.status !== 'ok') {
+        const errorResult: RepoScanResult = {
+          repo: slug,
+          url: report.url,
+          scannedAt,
+          verdict: 'SCAN_ERROR',
+          license: report.license,
+          licenseCleared: false,
+          utilityScore: report.utilityScore,
+          primaryLanguage: report.techStack.primaryLanguage,
+          typescriptCompatible: report.techStack.typescriptCompatible,
+          dockerCompatible: report.techStack.dockerCompatible,
+          summary: report.error || 'Repository scan failed.',
+          securityChecks: [
+            { check: 'GitHub API Reachability', passed: false, detail: report.error || 'Unable to fetch repo metadata.' },
+          ],
+          queuedForIntegration: false,
+        };
+        const snapshot = runGovernanceAudit({
+          autoTune: false,
+          lastRepoScanOverride: errorResult,
+          lastDiscoveryOverride: discoveryRecord,
+          tuningActionsExtra: [`Repo scan failed for ${slug}: ${errorResult.summary}`],
+          cycleIncrement: 0,
+        });
+        return res.status(502).json({ ok: false, mode, error: errorResult.summary, discovery: discoveryRecord, scan: errorResult, snapshot: serializeSnapshot(snapshot) });
+      }
+
+      const permissive = isStrictPermissiveLicense(report.license);
+      const licenseCleared = current.config.strictLicenseGateEnabled ? permissive : true;
+      const daysSinceCommit = report.commitFrequency.latestCommitTimestamp
+        ? Math.round((Date.now() - Date.parse(report.commitFrequency.latestCommitTimestamp)) / (24 * 60 * 60 * 1000))
+        : null;
+      const isActivelyMaintained = daysSinceCommit !== null && daysSinceCommit <= 180;
+
+      const securityChecks: Array<{ check: string; passed: boolean; detail: string }> = [
+        {
+          check: 'Strict License Gatekeeper (MIT / Apache-2.0)',
+          passed: licenseCleared,
+          detail: licenseCleared
+            ? `Cleared (${report.license || 'Gate paused'})`
+            : `BLOCKED (${report.license || 'UNSPECIFIED'}) — only MIT or Apache-2.0 allowed`,
+        },
+        {
+          check: 'Tech Stack Compatibility (TS / Node / Docker)',
+          passed: report.techStack.typescriptCompatible || report.techStack.nodeCompatible || report.techStack.dockerCompatible,
+          detail: `Lang: ${report.techStack.primaryLanguage || 'Unknown'} | TS: ${report.techStack.typescriptCompatible ? 'Yes' : 'No'} | Docker: ${report.techStack.dockerCompatible ? 'Yes' : 'No'}`,
+        },
+        {
+          check: 'Maintenance Activity',
+          passed: isActivelyMaintained,
+          detail: daysSinceCommit !== null ? `Last commit ${daysSinceCommit}d ago` : 'No recent commit timestamp',
+        },
+        {
+          check: `Manifest Inspection (${report.changeSummary.detectedManifests.length})`,
+          passed: report.changeSummary.detectedManifests.length > 0,
+          detail:
+            report.changeSummary.detectedManifests.length > 0
+              ? report.changeSummary.detectedManifests.slice(0, 4).join(', ')
+              : 'No standard manifest detected in root',
+        },
+      ];
+
+      let nextQueue = [...current.queuedIntegrations];
+      let verdict: RepoScanResult['verdict'] = 'BLOCKED_LICENSE';
+      let summary = `BLOCKED: ${slug} failed strict MIT/Apache-2.0 license gatekeeper (${report.license || 'UNSPECIFIED'}).`;
+      let queuedForIntegration = false;
+
+      if (licenseCleared) {
+        verdict = 'CLEARED_QUEUED';
+        queuedForIntegration = true;
+        summary = `${mode === 'discovery' ? 'DISCOVERED & ' : ''}CLEARED (${report.license || 'Override'}) • ${slug} • ${report.utilityScore}% utility — queued for fork, isolated wrapper, and scheduler wiring.`;
+
+        const entry: QueuedIntegrationModule = {
+          repo: slug,
+          url: report.url,
+          license: report.license,
+          utilityScore: report.utilityScore,
+          queuedAt: scannedAt,
+          status: current.adminDecisions[slug]?.decision === 'APPROVED' ? 'APPROVED_BY_ADMIN' : 'QUEUED_FOR_WIRING',
+          targetStage: report.integrationRecommendation?.targetStage || 'Stage 1 — Isolated Adapter Module',
+          securityChecks,
+          pipelinePlan: {
+            forkPlan: `Fork https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}.git into controlled org branch pinned to latest verified commit (${report.commitFrequency.latestCommitSha?.slice(0, 7) || 'HEAD'}).`,
+            apiWrapperIsolation: `Isolate inside server_adapters/${safeAdapterName}.ts with strict input validation and env-only credentials (no client bundle import).`,
+            eventTriggerWiring: `Wire into scheduler at ${current.config.pollingIntervalMinutes}m safe cadence with Admin Override gate & overwrite-only state slot.`,
+          },
+        };
+        nextQueue = [entry, ...nextQueue.filter((item) => item.repo.toLowerCase() !== slug.toLowerCase())].slice(0, 8);
+        addRepositoryToWatchlist(slug);
+      } else if (discoveryRecord) {
+        discoveryRecord.autoQueuedRepo = null;
+      }
+
+      const scanResult: RepoScanResult = {
+        repo: slug,
+        url: report.url,
+        scannedAt,
+        verdict,
+        license: report.license,
+        licenseCleared,
+        utilityScore: report.utilityScore,
+        primaryLanguage: report.techStack.primaryLanguage,
+        typescriptCompatible: report.techStack.typescriptCompatible,
+        dockerCompatible: report.techStack.dockerCompatible,
+        summary,
+        securityChecks,
+        queuedForIntegration,
+      };
+
+      const snapshot = runGovernanceAudit({
+        autoTune: false,
+        queuedIntegrationsOverride: nextQueue,
+        lastRepoScanOverride: scanResult,
+        lastDiscoveryOverride: mode === 'discovery' ? discoveryRecord : current.lastDiscovery,
+        tuningActionsExtra: [summary],
+        cycleIncrement: 1,
+      });
+
+      return res.json({ ok: true, mode, discovery: discoveryRecord, scan: scanResult, snapshot: serializeSnapshot(snapshot) });
+    } catch (err: any) {
+      return res.status(500).json({ ok: false, error: err?.message || 'Interactive repository scan failed.' });
+    }
+  });
+
+  app.post('/api/jarvis-paaji/integration-queue/remove', (req: Request, res: Response) => {
+    const parsedInput = parseGitHubRepoInput(req.body?.repo);
+    if (!parsedInput.ok) {
+      return res.status(400).json({ ok: false, error: parsedInput.error });
+    }
+    const current = loadMetaSnapshot();
+    const nextQueue = current.queuedIntegrations.filter(
+      (item) => item.repo.toLowerCase() !== parsedInput.slug.toLowerCase()
+    );
+    const snapshot = runGovernanceAudit({
+      autoTune: false,
+      queuedIntegrationsOverride: nextQueue,
+      tuningActionsExtra: [`Removed ${parsedInput.slug} from auto-integration queue.`],
+      cycleIncrement: 0,
+    });
+    return res.json({ ok: true, snapshot: serializeSnapshot(snapshot) });
   });
 }

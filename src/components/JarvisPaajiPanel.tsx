@@ -14,6 +14,10 @@ import {
   MessageSquareText,
   Sliders,
   Zap,
+  Search,
+  GitFork,
+  Bot,
+  ExternalLink,
 } from 'lucide-react';
 
 type AdminOverrideDecision = 'PENDING_ADMIN_REVIEW' | 'APPROVED' | 'REJECTED';
@@ -55,6 +59,78 @@ interface JarvisPaajiConfig {
   utilityThresholdPercent: number;
 }
 
+interface AgentAlignmentRecord {
+  model: string;
+  alignedAt: string;
+  alignmentSummary: string;
+  globalDirective: string;
+  frictionEliminated: string[];
+  directivesAppliedCount: number;
+  buffersFlushed: boolean;
+}
+
+interface SecurityCheckItem {
+  check: string;
+  passed: boolean;
+  detail: string;
+}
+
+interface QueuedIntegrationModule {
+  repo: string;
+  url: string;
+  license: string | null;
+  utilityScore: number;
+  queuedAt: string;
+  status: 'QUEUED_FOR_WIRING' | 'APPROVED_BY_ADMIN';
+  targetStage: string;
+  securityChecks: SecurityCheckItem[];
+  pipelinePlan: {
+    forkPlan: string;
+    apiWrapperIsolation: string;
+    eventTriggerWiring: string;
+  };
+}
+
+interface RepoScanResult {
+  repo: string;
+  url: string;
+  scannedAt: string;
+  verdict: 'CLEARED_QUEUED' | 'BLOCKED_LICENSE' | 'SCAN_ERROR';
+  license: string | null;
+  licenseCleared: boolean;
+  utilityScore: number;
+  primaryLanguage: string | null;
+  typescriptCompatible: boolean;
+  dockerCompatible: boolean;
+  summary: string;
+  securityChecks: SecurityCheckItem[];
+  queuedForIntegration: boolean;
+}
+
+interface DiscoveryCandidateView {
+  repo: string;
+  url: string;
+  description: string;
+  stars: number;
+  forks: number;
+  language: string | null;
+  license: string | null;
+  licenseCleared: boolean;
+  queued: boolean;
+  verdict: 'CLEARED_QUEUED' | 'CLEARED_CANDIDATE' | 'BLOCKED_LICENSE';
+}
+
+interface RepoDiscoveryRecord {
+  originalQuery: string;
+  searchQueryUsed: string;
+  queryExpandedByAi: boolean;
+  usedLicenseFilter: boolean;
+  discoveredAt: string;
+  totalFound: number;
+  autoQueuedRepo: string | null;
+  candidates: DiscoveryCandidateView[];
+}
+
 interface JarvisPaajiSnapshot {
   schemaVersion: string;
   config?: JarvisPaajiConfig;
@@ -86,6 +162,10 @@ interface JarvisPaajiSnapshot {
     agents: SubAgentKpiEntry[];
   };
   integrationBlueprints: IntegrationBlueprint[];
+  queuedIntegrations?: QueuedIntegrationModule[];
+  lastRepoScan?: RepoScanResult | null;
+  lastDiscovery?: RepoDiscoveryRecord | null;
+  lastAlignment?: AgentAlignmentRecord | null;
   whatsappBroadcast: {
     status: string;
     scheduledForPkt: string;
@@ -112,6 +192,7 @@ export const JarvisPaajiPanel: React.FC = () => {
   const [kpiInput, setKpiInput] = useState(80);
   const [utilityInput, setUtilityInput] = useState(70);
   const [whatsappInput, setWhatsappInput] = useState('');
+  const [repoLookupInput, setRepoLookupInput] = useState('');
 
   const syncInputsFromSnapshot = (snap: JarvisPaajiSnapshot) => {
     setIntervalInput(snap.config?.pollingIntervalMinutes ?? snap.pollingIntervalMinutes ?? 18);
@@ -216,6 +297,67 @@ export const JarvisPaajiPanel: React.FC = () => {
       '/api/jarvis-paaji/admin-override',
       { repo, decision, note: `Reviewed by Admin (Jaani) via JARVIS PAAJI panel` },
       `Admin override locked for ${repo}: ${decision}.`
+    );
+  };
+
+  const handleAlignAgents = () => {
+    void runAction(
+      'align',
+      '/api/jarvis-paaji/align-agents',
+      {},
+      'Google Agent Alignment pass complete — sub-agents synced & RAM buffers flushed.'
+    );
+  };
+
+  const handleScanRepo = async (overrideQuery?: string) => {
+    const trimmed = (overrideQuery ?? repoLookupInput).trim();
+    if (!trimmed) {
+      setNotice({
+        ok: false,
+        text: 'Enter a GitHub URL/slug (owner/repo) ya koi topic/idea (e.g. "workflow automation queue").',
+      });
+      return;
+    }
+    setBusyAction('repo-scan');
+    setNotice(null);
+    try {
+      const resp = await fetch('/api/jarvis-paaji/repo-scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ repo: trimmed }),
+      });
+      const data = await resp.json();
+      if (data?.snapshot) {
+        setSnapshot(data.snapshot);
+        syncInputsFromSnapshot(data.snapshot);
+      }
+      if (resp.ok && data.ok) {
+        if (!overrideQuery) setRepoLookupInput('');
+        const msg =
+          data.scan?.summary ||
+          (data.discovery?.totalFound === 0
+            ? `GitHub par "${data.discovery.searchQueryUsed}" ke liye koi matching repo nahi mila.`
+            : 'Repository discovery complete.');
+        setNotice({
+          ok: Boolean(data.scan?.queuedForIntegration || data.discovery?.totalFound > 0),
+          text: msg,
+        });
+      } else {
+        setNotice({ ok: false, text: data.error || 'Repository scan fail ho gaya.' });
+      }
+    } catch (e: any) {
+      setNotice({ ok: false, text: e?.message || 'Network error during repo scan.' });
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRemoveQueuedRepo = (repo: string) => {
+    void runAction(
+      `rm-q-${repo}`,
+      '/api/jarvis-paaji/integration-queue/remove',
+      { repo },
+      `Removed ${repo} from auto-integration queue.`
     );
   };
 
@@ -505,6 +647,279 @@ export const JarvisPaajiPanel: React.FC = () => {
           <span>{notice.text}</span>
         </div>
       )}
+
+      {/* Directive 1: Google Autonomous Agent Alignment Engine */}
+      <div className="bg-slate-950 border border-indigo-500/40 rounded-xl p-4 space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Bot className="w-4 h-4 text-indigo-400" />
+              <span className="font-bold text-white text-xs">
+                Google Autonomous Agent Alignment Engine
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 text-[9px] font-mono font-bold uppercase">
+                Interactions API • Store: Off
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-0.5">
+              Tamam sub-agents ko sync karein, friction khatam karein aur zero-filler Roman Urdu delivery enforce karein.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={handleAlignAgents}
+            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-[11px] font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${busyAction === 'align' ? 'animate-spin' : ''}`} />
+            {busyAction === 'align' ? 'Aligning...' : 'Align Sub-Agents'}
+          </button>
+        </div>
+
+        {snapshot.lastAlignment && (
+          <div className="bg-indigo-950/30 border border-indigo-500/30 rounded-lg p-3 space-y-1.5 text-[11px]">
+            <div className="flex items-center justify-between gap-2 flex-wrap text-[10px] text-indigo-200 font-mono">
+              <span>Model: {snapshot.lastAlignment.model}</span>
+              <span>Synced: {snapshot.lastAlignment.directivesAppliedCount} agent(s) • RAM Flushed</span>
+            </div>
+            <p className="text-slate-100">{snapshot.lastAlignment.alignmentSummary}</p>
+            <div className="text-[10px] text-indigo-200 bg-slate-950/70 border border-indigo-500/25 rounded px-2 py-1.5">
+              <strong>Global Directive:</strong> {snapshot.lastAlignment.globalDirective}
+            </div>
+            {snapshot.lastAlignment.frictionEliminated.length > 0 && (
+              <ul className="list-disc pl-4 text-[10px] text-slate-300 space-y-0.5">
+                {snapshot.lastAlignment.frictionEliminated.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Directive 2: Interactive GitHub Repository Lookup & Auto-Integration Gatekeeper */}
+      <div className="bg-slate-950 border border-cyan-500/40 rounded-xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Search className="w-4 h-4 text-cyan-400" />
+              <span className="font-bold text-white text-xs">
+                AI Repository Discovery &amp; Auto-Integration Queue
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 text-[9px] font-mono font-bold uppercase">
+                URL / Slug / Topic • MIT / Apache-2.0
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-0.5">
+              Direct GitHub URL/slug daalein ya sirf idea/topic likhein (e.g. &quot;webhook automation queue&quot;) — JARVIS PAAJI khud owner resolve karke MIT/Apache-2.0 scan aur auto-queue karega.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={repoLookupInput}
+            onChange={(e) => setRepoLookupInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && void handleScanRepo()}
+            placeholder="owner/repo, GitHub URL, ya topic/idea (e.g. typescript job scheduler)"
+            className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+          />
+          <button
+            type="button"
+            disabled={busyAction !== null}
+            onClick={() => void handleScanRepo()}
+            className="px-3.5 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Search className={`w-3.5 h-3.5 ${busyAction === 'repo-scan' ? 'animate-pulse' : ''}`} />
+            {busyAction === 'repo-scan' ? 'Discovering...' : 'Discover & Scan'}
+          </button>
+        </div>
+
+        {snapshot.lastDiscovery && (
+          <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-2 text-[10px]">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-slate-300">
+                Discovery query: <strong className="text-cyan-300">&quot;{snapshot.lastDiscovery.searchQueryUsed}&quot;</strong>
+                {snapshot.lastDiscovery.queryExpandedByAi && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-500/35 font-mono text-[9px]">
+                    AI-refined
+                  </span>
+                )}
+                {snapshot.lastDiscovery.usedLicenseFilter && (
+                  <span className="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono text-[9px]">
+                    MIT/Apache fallback
+                  </span>
+                )}
+              </div>
+              <span className="text-slate-400 font-mono">{snapshot.lastDiscovery.totalFound} match(es)</span>
+            </div>
+            {snapshot.lastDiscovery.candidates.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                {snapshot.lastDiscovery.candidates.map((cand) => (
+                  <div
+                    key={cand.repo}
+                    className={`p-2 rounded border flex flex-col justify-between gap-1.5 ${
+                      cand.queued
+                        ? 'bg-emerald-950/30 border-emerald-500/40'
+                        : cand.licenseCleared
+                        ? 'bg-slate-950/75 border-slate-700'
+                        : 'bg-rose-950/20 border-rose-500/30'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <a
+                          href={cand.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-white hover:text-cyan-300 truncate inline-flex items-center gap-1"
+                        >
+                          {cand.repo}
+                          <ExternalLink className="w-2.5 h-2.5 opacity-60 shrink-0" />
+                        </a>
+                        <span className="font-mono text-amber-300 shrink-0">★ {cand.stars.toLocaleString()}</span>
+                      </div>
+                      {cand.description && (
+                        <p className="text-slate-400 line-clamp-1 mt-0.5">{cand.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`px-1.5 py-0.5 rounded font-mono ${
+                            cand.licenseCleared
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {cand.license || 'UNSPECIFIED'}
+                        </span>
+                        {cand.language && (
+                          <span className="text-slate-400 font-mono">{cand.language}</span>
+                        )}
+                      </div>
+                      {cand.queued ? (
+                        <span className="text-[9px] font-bold uppercase text-emerald-300">Auto-Queued</span>
+                      ) : cand.licenseCleared ? (
+                        <button
+                          type="button"
+                          disabled={busyAction !== null}
+                          onClick={() => void handleScanRepo(cand.repo)}
+                          className="px-2 py-0.5 rounded bg-cyan-600/35 hover:bg-cyan-600/55 text-cyan-100 border border-cyan-500/40 font-bold cursor-pointer"
+                        >
+                          Scan &amp; Queue
+                        </button>
+                      ) : (
+                        <span className="text-[9px] font-bold uppercase text-rose-300">Blocked</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {snapshot.lastRepoScan && (
+          <div
+            className={`rounded-lg border p-3 space-y-2 text-[11px] ${
+              snapshot.lastRepoScan.verdict === 'CLEARED_QUEUED'
+                ? 'bg-emerald-950/30 border-emerald-500/40'
+                : 'bg-rose-950/30 border-rose-500/40'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 flex-wrap">
+                <a
+                  href={snapshot.lastRepoScan.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-white hover:text-cyan-300 inline-flex items-center gap-1"
+                >
+                  {snapshot.lastRepoScan.repo}
+                  <ExternalLink className="w-3 h-3 opacity-70" />
+                </a>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
+                  {snapshot.lastRepoScan.utilityScore}% Utility
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200">
+                  Lic: {snapshot.lastRepoScan.license || 'UNSPECIFIED'}
+                </span>
+              </div>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                  snapshot.lastRepoScan.verdict === 'CLEARED_QUEUED'
+                    ? 'bg-emerald-500/20 text-emerald-300'
+                    : 'bg-rose-500/20 text-rose-300'
+                }`}
+              >
+                {snapshot.lastRepoScan.verdict.replace('_', ' ')}
+              </span>
+            </div>
+            <p className="text-[10px] text-slate-200">{snapshot.lastRepoScan.summary}</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {snapshot.lastRepoScan.securityChecks.map((chk, idx) => (
+                <div
+                  key={idx}
+                  className="px-2 py-1.5 rounded bg-slate-950/75 border border-slate-800 text-[10px] flex items-start gap-1.5"
+                >
+                  {chk.passed ? (
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
+                  ) : (
+                    <XCircle className="w-3 h-3 text-rose-400 shrink-0 mt-0.5" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-200 truncate">{chk.check}</div>
+                    <div className="text-slate-400">{chk.detail}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(snapshot.queuedIntegrations?.length ?? 0) > 0 && (
+          <div className="space-y-2 pt-1">
+            <div className="text-[10px] font-bold uppercase text-emerald-300 flex items-center gap-1.5">
+              <GitFork className="w-3.5 h-3.5" />
+              Queued for Fork, Wrapper Isolation &amp; Scheduling ({snapshot.queuedIntegrations!.length}/8)
+            </div>
+            {snapshot.queuedIntegrations!.map((item) => (
+              <div
+                key={item.repo}
+                className="p-2.5 rounded-lg bg-slate-900/80 border border-emerald-500/30 space-y-1.5 text-[10px]"
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-bold text-white text-[11px]">{item.repo}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">
+                      {item.license || 'MIT/Apache'}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-cyan-300 font-mono">
+                      {item.utilityScore}%
+                    </span>
+                    <span className="text-slate-400 uppercase font-mono">{item.status.replace(/_/g, ' ')}</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => handleRemoveQueuedRepo(item.repo)}
+                    className="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-200 border border-slate-700 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+                <div className="text-slate-300 space-y-0.5">
+                  <div><strong className="text-cyan-300">Fork:</strong> {item.pipelinePlan.forkPlan}</div>
+                  <div><strong className="text-emerald-300">Wrapper:</strong> {item.pipelinePlan.apiWrapperIsolation}</div>
+                  <div><strong className="text-amber-300">Trigger:</strong> {item.pipelinePlan.eventTriggerWiring}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Directive 1: WhatsApp 06:00 AM PKT Briefing */}
       <div className="bg-slate-950 border border-emerald-500/35 rounded-xl p-4 space-y-2.5">
