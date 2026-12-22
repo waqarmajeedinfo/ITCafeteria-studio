@@ -37,8 +37,11 @@ import {
   Maximize2,
   Minimize2,
   Repeat,
-  RotateCcw
+  RotateCcw,
+  GitBranch
 } from 'lucide-react';
+import { JarvisPaajiPanel } from './JarvisPaajiPanel';
+import { GitHubSupervisorPanel } from './GitHubSupervisorPanel';
 
 interface LiveCoPilotModalProps {
   isOpen: boolean;
@@ -134,11 +137,12 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
 }) => {
   const [topic, setTopic] = useState('Google AI Studio & Local Autonomous Agents');
   const [liveAdvice, setLiveAdvice] = useState<string>(
-    'Waqar Bhai! Live broadcast shuru karein. Pehle 5 seconds mein direct hook dein: "Aapko pata hai Google AI Studio ne bilkul free mein autonomous agent workflows enable kar diye hain?"'
+    'Jaani! JARVIS PAAJI online hai. Live broadcast shuru karein — pehle 5 seconds mein direct hook dein: "Aapko pata hai Google AI Studio ne bilkul free mein autonomous agent workflows enable kar diye hain?"'
   );
   const [loadingAdvice, setLoadingAdvice] = useState(false);
   const [autoPacer, setAutoPacer] = useState(true);
-  const [activeTab, setActiveTab] = useState<'live' | 'dialogue' | 'insights' | 'memory'>('live');
+  const [activeTab, setActiveTab] = useState<'live' | 'supervisor' | 'github' | 'dialogue' | 'insights' | 'memory'>('live');
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   // Voice Action Feed Overlay State
   const [showVoiceActionOverlay, setShowVoiceActionOverlay] = useState<boolean>(true);
@@ -163,7 +167,7 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
     {
       id: 'init-1',
       sender: 'copilot',
-      text: 'Salam Waqar Bhai! Main IT Cafeteria ka Chief Competitor Intelligence aur Co-Pilot Agent hoon. Main continuous live session ke liye active hoon. Aap mic on karke mujhse live baat kar sakte hain bina kisi reset ke!',
+      text: 'Salam Jaani! Main JARVIS PAAJI hoon — IT Cafeteria ka Go-Live Meta-Supervisor aur Co-Pilot. Main continuous live session, self-healing, GitHub license gatekeeper aur 06:00 AM PKT WhatsApp briefings ke liye ready hoon!',
       timestamp: new Date().toLocaleTimeString()
     }
   ]);
@@ -171,6 +175,9 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
   // Memory & Insights state
   const [memoryData, setMemoryData] = useState<any>(null);
   const [historyList, setHistoryList] = useState<any[]>([]);
+  const [jarvisSnap, setJarvisSnap] = useState<any>(null);
+  const [jarvisBusy, setJarvisBusy] = useState(false);
+  const [jarvisError, setJarvisError] = useState<string | null>(null);
 
   // Speech Recognition & Turn-Taking Loop Refs
   const recognitionRef = useRef<any>(null);
@@ -183,6 +190,7 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       loadCompanionMemory();
+      loadJarvisQuickState();
     } else {
       stopVoiceRecognition();
     }
@@ -190,6 +198,12 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
       stopVoiceRecognition();
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'live') {
+      loadJarvisQuickState();
+    }
+  }, [isOpen, activeTab]);
 
   useEffect(() => {
     if (dialogueEndRef.current) {
@@ -207,6 +221,43 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
       }
     } catch (e) {
       console.error('Failed to load memory for live copilot:', e);
+    }
+  };
+
+  const loadJarvisQuickState = async () => {
+    try {
+      setJarvisError(null);
+      const res = await fetch('/api/jarvis-paaji/state');
+      const data = await res.json();
+      if (res.ok && data?.ok && data.snapshot) {
+        setJarvisSnap(data.snapshot);
+      } else {
+        setJarvisError('Config load nahi ho saki.');
+      }
+    } catch {
+      setJarvisError('Supervisor API unreachable.');
+    }
+  };
+
+  const toggleJarvisFlag = async (key: string, nextVal: boolean) => {
+    setJarvisBusy(true);
+    try {
+      setJarvisError(null);
+      const res = await fetch('/api/jarvis-paaji/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [key]: nextVal }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.ok && data.snapshot) {
+        setJarvisSnap(data.snapshot);
+      } else {
+        setJarvisError(data?.error || 'Toggle save nahi hua.');
+      }
+    } catch {
+      setJarvisError('Config update fail.');
+    } finally {
+      setJarvisBusy(false);
     }
   };
 
@@ -324,9 +375,10 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
 
     const SpeechRecognitionClass = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognitionClass) {
-      alert('Aapka browser Speech Recognition support nahi karta. Chrome ya Edge use karein.');
+      setVoiceNotice('Aapka browser Speech Recognition support nahi karta. Chrome ya Edge use karein.');
       return;
     }
+    setVoiceNotice(null);
 
     // Safely cleanup old recognition instance
     if (recognitionRef.current) {
@@ -617,7 +669,7 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
   const modalContent = (
     <div className="fixed inset-0 z-[125] bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overscroll-contain overflow-y-auto animate-in fade-in duration-200">
       <div
-        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[80vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain text-slate-100 my-auto"
+        className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[80vh] flex flex-col shadow-2xl overflow-hidden overscroll-contain text-slate-100 my-auto"
         style={{ maxHeight: '80vh', overscrollBehavior: 'contain' }}
       >
         {/* Header */}
@@ -632,7 +684,7 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-white text-base">Chief Competitor Intelligence &amp; Live Co-Pilot</h3>
+                <h3 className="font-bold text-white text-base">JARVIS PAAJI — Go-Live Meta-Supervisor &amp; Co-Pilot</h3>
                 {isLiveActive ? (
                   <span className="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1.5 animate-pulse">
                     <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
@@ -676,11 +728,12 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
         </div>
 
         {/* Tab Switcher */}
-        <div className="px-5 py-2 bg-slate-950 border-b border-slate-800/80 flex items-center justify-between gap-3 text-xs shrink-0 overflow-x-auto">
-          <div className="flex items-center gap-1 shrink-0">
+        <div className="px-5 py-2.5 bg-slate-950 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
+              type="button"
               onClick={() => setActiveTab('live')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'live'
                   ? 'bg-rose-600/30 text-rose-200 border border-rose-500/40 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
@@ -690,43 +743,71 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
               <span>Live Teleprompter</span>
             </button>
             <button
+              type="button"
+              onClick={() => setActiveTab('supervisor')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
+                activeTab === 'supervisor'
+                  ? 'bg-cyan-600/35 text-cyan-100 border border-cyan-400/60 font-semibold shadow-sm shadow-cyan-950/60'
+                  : 'bg-cyan-950/35 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-900/40'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Supervisor Config</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('github')}
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
+                activeTab === 'github'
+                  ? 'bg-emerald-600/35 text-emerald-100 border border-emerald-400/60 font-semibold shadow-sm shadow-emerald-950/60'
+                  : 'bg-emerald-950/30 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-900/35'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" />
+              <span>GitHub Monitor</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('dialogue')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'dialogue'
                   ? 'bg-emerald-600/30 text-emerald-200 border border-emerald-500/40 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5" />
-              <span>Voice Dialogue Loop ({dialogueHistory.length})</span>
+              <span>Dialogue ({dialogueHistory.length})</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('insights')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'insights'
                   ? 'bg-purple-600/30 text-purple-200 border border-purple-500/40 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Proactive Insights ({memoryData?.proactiveInsights?.length || 0})</span>
+              <span>Insights ({memoryData?.proactiveInsights?.length || 0})</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('memory')}
-              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'memory'
                   ? 'bg-cyan-600/30 text-cyan-200 border border-cyan-500/40 font-semibold'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
               }`}
             >
               <Brain className="w-3.5 h-3.5" />
-              <span>Learned Memory</span>
+              <span>Memory</span>
             </button>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Voice Action Feed Overlay Toggle Button */}
             <button
+              type="button"
               onClick={() => setShowVoiceActionOverlay(!showVoiceActionOverlay)}
               className={`px-2.5 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 font-semibold transition cursor-pointer ${
                 showVoiceActionOverlay
@@ -736,12 +817,13 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
               title="Toggle Voice Action Feed Overlay"
             >
               <Activity className="w-3.5 h-3.5 text-amber-400" />
-              <span>Voice Action Feed ({voiceActions.length})</span>
+              <span>Voice Feed ({voiceActions.length})</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsVoiceMuted(!isVoiceMuted)}
-              className={`p-1.5 rounded-lg border text-xs flex items-center gap-1 transition ${
+              className={`p-1.5 rounded-lg border text-xs flex items-center gap-1 transition cursor-pointer ${
                 isVoiceMuted
                   ? 'bg-slate-800 text-slate-400 border-slate-700'
                   : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
@@ -749,15 +831,112 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
               title={isVoiceMuted ? 'Unmute voice readout' : 'Mute voice readout'}
             >
               {isVoiceMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{isVoiceMuted ? 'TTS Muted' : 'TTS Voice On'}</span>
+              <span className="hidden sm:inline">{isVoiceMuted ? 'Muted' : 'TTS On'}</span>
             </button>
           </div>
         </div>
 
         {/* Scrollable Content Body - Strictly obeys max-height: 80vh & overscroll-behavior: contain */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs custom-modal-scroll" style={{ maxHeight: '80vh', overscrollBehavior: 'contain' }}>
+          {voiceNotice && (
+            <div className="px-3 py-2 rounded-lg bg-amber-950/60 border border-amber-500/40 text-amber-200 text-[11px] flex items-center justify-between gap-2">
+              <span>{voiceNotice}</span>
+              <button
+                type="button"
+                onClick={() => setVoiceNotice(null)}
+                className="text-amber-300 hover:text-white cursor-pointer"
+                title="Dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          {activeTab === 'supervisor' && <JarvisPaajiPanel />}
+          {activeTab === 'github' && <GitHubSupervisorPanel />}
           {activeTab === 'live' && (
             <div className="space-y-4">
+              {/* Always-Visible Embedded Supervisor Configuration & GitHub Monitor Bar */}
+              <div className="bg-gradient-to-r from-cyan-950/75 via-slate-950 to-emerald-950/50 border border-cyan-500/45 rounded-xl px-4 py-3 flex flex-col gap-2.5 text-[11px] shadow-md shadow-cyan-950/30">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="font-bold text-cyan-200 flex items-center gap-1.5 uppercase tracking-wide">
+                      <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                      JARVIS PAAJI Supervisor Config
+                    </span>
+                    {jarvisSnap ? (
+                      <>
+                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[10px]">
+                          Poll {jarvisSnap.config?.pollingIntervalMinutes ?? jarvisSnap.pollingIntervalMinutes}m
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[10px]">
+                          WA: {jarvisSnap.whatsappBroadcast?.numberBound ? jarvisSnap.whatsappBroadcast.boundNumberMasked : 'Unbound'}
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-emerald-300 font-mono text-[10px]">
+                          KPI {jarvisSnap.kpiLedger?.averagePrecision ?? 100}%
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 font-mono text-[10px]">
+                          Repos: {jarvisSnap.intelligenceDigest?.totalMonitored ?? 0}
+                        </span>
+                      </>
+                    ) : jarvisError ? (
+                      <button
+                        type="button"
+                        onClick={() => void loadJarvisQuickState()}
+                        className="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/40 text-rose-200 text-[10px] font-semibold cursor-pointer"
+                      >
+                        {jarvisError} Retry
+                      </button>
+                    ) : (
+                      <span className="text-slate-400 text-[10px]">Loading live supervisor state...</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('supervisor')}
+                      className="px-2.5 py-1 rounded-lg bg-cyan-600/35 hover:bg-cyan-600/55 text-cyan-100 border border-cyan-400/50 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                    >
+                      <Sliders className="w-3 h-3" />
+                      Open Supervisor Config
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('github')}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-100 border border-emerald-400/50 text-[10px] font-bold cursor-pointer flex items-center gap-1"
+                    >
+                      <GitBranch className="w-3 h-3" />
+                      GitHub Monitor
+                    </button>
+                  </div>
+                </div>
+                {jarvisSnap && (
+                  <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-slate-800/80">
+                    {[
+                      { k: 'strictLicenseGateEnabled', label: 'MIT/Apache Gate' },
+                      { k: 'autoSelfHealEnabled', label: 'Auto Self-Heal' },
+                      { k: 'autoBroadcastEnabled', label: '06:00 PKT Brief' },
+                      { k: 'githubPollingEnabled', label: 'GitHub Polling' },
+                    ].map((opt) => {
+                      const on = Boolean(jarvisSnap.config?.[opt.k] ?? true);
+                      return (
+                        <button
+                          key={opt.k}
+                          type="button"
+                          disabled={jarvisBusy}
+                          onClick={() => void toggleJarvisFlag(opt.k, !on)}
+                          className={`px-2.5 py-1 rounded-md border text-[10px] font-bold cursor-pointer transition ${
+                            on
+                              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/45 hover:bg-emerald-500/30'
+                              : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+                          }`}
+                        >
+                          {opt.label}: {on ? 'ON' : 'OFF'}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
               {/* REAL-TIME VOICE ACTION FEED OVERLAY (LAST 5 COMMANDS) */}
               {showVoiceActionOverlay && (
                 <div className="bg-slate-950/95 border-2 border-amber-500/40 rounded-xl p-3.5 shadow-xl space-y-3 relative overflow-hidden backdrop-blur-sm transition-all duration-300">
@@ -1144,7 +1323,7 @@ export const GoLiveCoPilotModal: React.FC<LiveCoPilotModalProps> = ({
                     >
                       <div className="flex items-center justify-between gap-3 text-[10px] opacity-75">
                         <span className="font-bold uppercase tracking-wider">
-                          {item.sender === 'host' ? 'Host (Waqar Majeed)' : 'Chief Strategist Co-Pilot'}
+                          {item.sender === 'host' ? 'Host (Jaani / Waqar Majeed)' : 'JARVIS PAAJI'}
                         </span>
                         <span>{item.timestamp}</span>
                       </div>

@@ -1,10 +1,12 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
+  "subAgentRole": "GitHub Intelligence & Monitor Sub-Agent",
+  "supervisorTarget": "Go-Live Supervisor Agent",
   "memoryPolicy": "OVERWRITE_REPLACE_ONLY",
-  "cycleNumber": 2,
-  "lastCycleAt": "2026-12-21T16:28:28.545Z",
-  "nextCycleAt": "2026-12-21T16:46:28.545Z",
-  "lastDurationMs": 2166,
+  "cycleNumber": 5,
+  "lastCycleAt": "2026-12-22T03:04:19.669Z",
+  "nextCycleAt": "2026-12-22T04:20:01.179Z",
+  "lastDurationMs": 2127,
   "config": {
     "enabled": true,
     "intervalMinutes": 18,
@@ -20,11 +22,11 @@
     {
       "repo": "n8n-io/n8n",
       "url": "https://github.com/n8n-io/n8n",
-      "fetchedAt": "2026-12-21T16:28:26.379Z",
+      "fetchedAt": "2026-12-22T03:04:17.543Z",
       "status": "ok",
-      "stars": 214854,
-      "forks": 61921,
-      "openIssues": 1129,
+      "stars": 214900,
+      "forks": 61920,
+      "openIssues": 1151,
       "defaultBranch": "master",
       "description": "Fair-code workflow automation platform with native AI capabilities. Combine visual building with custom code, self-host or cloud, 400+ integrations.",
       "topics": [
@@ -43,26 +45,53 @@
         "commitsLast7Days": 30,
         "commitsLast30Days": 30,
         "avgCommitsPerDay30d": 1,
-        "latestCommitSha": "657546b",
-        "latestCommitTimestamp": "2026-12-21T15:50:30Z"
+        "sampleSpanHours": 12.3,
+        "commitsPerDaySample": 58.7,
+        "isSampleSaturated": true,
+        "latestCommitSha": "e016269",
+        "latestCommitTimestamp": "2026-12-22T02:42:43Z",
+        "oldestCommitTimestamp": "2026-12-21T14:27:05Z"
       },
       "changeSummary": {
         "latestReleaseTag": "v2",
         "latestReleaseName": "v2",
         "latestReleasePublishedAt": "2026-12-21T08:20:31Z",
+        "latestReleaseNotesExcerpt": "## [2.50.17](https://github.com/n8n-io/n8n/compare/n8n@2.50.16...n8n@2.50.17) (2026-12-21) ### Bug Fixes * **API:** Stream executions with run data so the main is not blocked ([#48169](https://github.com/n8n-io/n8n/issue",
+        "commitTypeCounts": {
+          "feat": 20,
+          "fix": 6,
+          "refactorOrPerf": 1,
+          "other": 3
+        },
         "recentCommitHighlights": [
-          "feat(SAP OData Node): Add create, update, delete, function import and bound operations (#47199)",
-          "feat(core): Route monthly budget alerts to a workflow review (#47746)",
-          "fix(editor): Set Policies page title and skip unlicensed security settings request (#48317)",
-          "feat(core): Add custom fields module foundation (no-changelog) (#47849)"
+          "chore: Update e2e impact map (#48433)",
+          "feat(editor): Add wakeup timers UI for agent sessions and chat (#47855)",
+          "feat(core): Add wakeup_timers tool, REST API, and session lifecycle wiring (#47866)",
+          "perf(core): Tune insights_by_period autovacuum for frequent updates (#48217)",
+          "feat(editor): Show agent and collection storage limits in the editor (#48342)",
+          "feat(core): Block publishing and test chat knowledge for agents over the storage limit (#48341)"
+        ],
+        "architecturalAdditions": [
+          "feat(editor): Add wakeup timers UI for agent sessions and chat (#47855)",
+          "feat(core): Add wakeup_timers tool, REST API, and session lifecycle wiring (#47866)",
+          "perf(core): Tune insights_by_period autovacuum for frequent updates (#48217)",
+          "feat(editor): Show agent and collection storage limits in the editor (#48342)"
+        ],
+        "detectedManifests": [
+          ".github",
+          "docker",
+          "package.json",
+          "packages",
+          "pnpm-workspace.yaml",
+          "turbo.json"
         ]
       },
       "techStack": {
         "primaryLanguage": "TypeScript",
         "languages": {
-          "TypeScript": 193960313,
-          "Vue": 13467544,
-          "JavaScript": 1650840,
+          "TypeScript": 194869107,
+          "Vue": 13536785,
+          "JavaScript": 1650908,
           "Python": 675547,
           "SCSS": 383914,
           "Handlebars": 146365,
@@ -90,31 +119,34 @@
         "maintenanceOverheadScore": 23
       },
       "moduleBreakdown": [
-        "Pipeline Fit: TypeScript-native • Docker-ready",
-        "Velocity: 30 commits (30d sample) • 214,854 stars",
-        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
-        "Maintenance: Low overhead with permissive license & active updates"
+        "Pipeline Fit: TypeScript-native • Node.js-compatible • Docker-ready",
+        "Velocity: 30+ commits (30d; ~58.7/day in latest sample) • 214,900 stars • 1,151 open issues",
+        "Audience Angle (Roman Urdu / No-Code): High fit: \"Power Automate vs Open-Source AI Workflows\" aur No-Code automation Roman Urdu Shorts/tutorials.",
+        "Maintenance & License: Low technical overhead • License: REJECTED (NOASSERTION) — only MIT or Apache-2.0 cleared by JARVIS PAAJI Gatekeeper",
+        "Recent Architecture: feat(editor): Add wakeup timers UI for agent sessions and chat (#47855) | feat(core): Add wakeup_timers tool, REST API, and session lifecycle wiring (#47866)"
       ],
       "integrationRecommendation": {
-        "recommended": true,
+        "recommended": false,
+        "eligibility": "REJECTED_LICENSE",
+        "licenseCompliant": false,
         "priority": "HIGH",
         "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
-        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration.",
+        "romanUrduContentAngle": "High fit: \"Power Automate vs Open-Source AI Workflows\" aur No-Code automation Roman Urdu Shorts/tutorials.",
+        "headline": "BLOCKED by License Gatekeeper: Utility 98% (>70%) but license \"NOASSERTION\" fails strict MIT/Apache-2.0 rule.",
         "steps": [
-          "Wrap n8n-io/n8n behind a server-side adapter keeping API keys in process.env only.",
-          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
-          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+          "Automated escalation BLOCKED — do not bundle n8n-io/n8n code into production pipeline.",
+          "Use insights strictly for Roman Urdu educational/tutorial content or require explicit legal/Admin override."
         ]
       }
     },
     {
       "repo": "activepieces/activepieces",
       "url": "https://github.com/activepieces/activepieces",
-      "fetchedAt": "2026-12-21T16:28:26.994Z",
+      "fetchedAt": "2026-12-22T03:04:18.179Z",
       "status": "ok",
-      "stars": 26227,
+      "stars": 26237,
       "forks": 4716,
-      "openIssues": 1008,
+      "openIssues": 1011,
       "defaultBranch": "main",
       "description": "AI Agents & MCPs & AI Workflow Automation • (~400 MCP servers for AI agents) • AI Automation / AI Agent with MCPs • AI Workflows & AI Agents • MCPs for AI Agents",
       "topics": [
@@ -133,18 +165,45 @@
         "commitsLast7Days": 30,
         "commitsLast30Days": 30,
         "avgCommitsPerDay30d": 1,
-        "latestCommitSha": "07cd678",
-        "latestCommitTimestamp": "2026-12-21T14:36:47Z"
+        "sampleSpanHours": 48.7,
+        "commitsPerDaySample": 14.8,
+        "isSampleSaturated": true,
+        "latestCommitSha": "c2a3d38",
+        "latestCommitTimestamp": "2026-12-21T20:47:37Z",
+        "oldestCommitTimestamp": "2026-12-19T20:03:08Z"
       },
       "changeSummary": {
         "latestReleaseTag": "0.95.0",
         "latestReleaseName": "0.95.0",
         "latestReleasePublishedAt": "2026-12-14T10:08:01Z",
+        "latestReleaseNotesExcerpt": "Activepieces 0.95.0 docks the AI chat beside every page. Admins get an Account settings page, several verified email domains and a SAML on/off switch. 157 pieces get clearer step settings, and Gmail, Microsoft Excel 365,",
+        "commitTypeCounts": {
+          "feat": 18,
+          "fix": 9,
+          "refactorOrPerf": 1,
+          "other": 2
+        },
         "recentCommitHighlights": [
+          "feat: New translation files (#18548)",
+          "New Crowdin updates (#18545)",
           "feat(placid): let AI agents render images, PDFs and videos and see failed renders right away (#17609)",
           "feat(flows): delete flow version backups older than three months with an hourly sweep (#18530)",
           "feat(matomo): pull reports, manage annotations, track events and trigger on new visits (#17602)",
           "fix(mcp): chat can set the model on AI steps instead of failing to look it up (#18409)"
+        ],
+        "architecturalAdditions": [
+          "feat: New translation files (#18548)",
+          "feat(placid): let AI agents render images, PDFs and videos and see failed renders right away (#17609)",
+          "feat(flows): delete flow version backups older than three months with an hourly sweep (#18530)",
+          "feat(matomo): pull reports, manage annotations, track events and trigger on new visits (#17602)"
+        ],
+        "detectedManifests": [
+          ".github",
+          "Dockerfile",
+          "docker-compose.yml",
+          "package.json",
+          "packages",
+          "turbo.json"
         ]
       },
       "techStack": {
@@ -171,31 +230,34 @@
         "maintenanceOverheadScore": 23
       },
       "moduleBreakdown": [
-        "Pipeline Fit: TypeScript-native • Docker-ready",
-        "Velocity: 30 commits (30d sample) • 26,227 stars",
-        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
-        "Maintenance: Low overhead with permissive license & active updates"
+        "Pipeline Fit: TypeScript-native • Node.js-compatible • Docker-ready",
+        "Velocity: 30+ commits (30d; ~14.8/day in latest sample) • 26,237 stars • 1,011 open issues",
+        "Audience Angle (Roman Urdu / No-Code): High fit: \"Power Automate vs Open-Source AI Workflows\" aur No-Code automation Roman Urdu Shorts/tutorials.",
+        "Maintenance & License: Low technical overhead • License: REJECTED (NOASSERTION) — only MIT or Apache-2.0 cleared by JARVIS PAAJI Gatekeeper",
+        "Recent Architecture: feat: New translation files (#18548) | feat(placid): let AI agents render images, PDFs and videos and see failed renders right away (#17609)"
       ],
       "integrationRecommendation": {
-        "recommended": true,
+        "recommended": false,
+        "eligibility": "REJECTED_LICENSE",
+        "licenseCompliant": false,
         "priority": "HIGH",
         "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
-        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration.",
+        "romanUrduContentAngle": "High fit: \"Power Automate vs Open-Source AI Workflows\" aur No-Code automation Roman Urdu Shorts/tutorials.",
+        "headline": "BLOCKED by License Gatekeeper: Utility 98% (>70%) but license \"NOASSERTION\" fails strict MIT/Apache-2.0 rule.",
         "steps": [
-          "Wrap activepieces/activepieces behind a server-side adapter keeping API keys in process.env only.",
-          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
-          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+          "Automated escalation BLOCKED — do not bundle activepieces/activepieces code into production pipeline.",
+          "Use insights strictly for Roman Urdu educational/tutorial content or require explicit legal/Admin override."
         ]
       }
     },
     {
       "repo": "remotion-dev/remotion",
       "url": "https://github.com/remotion-dev/remotion",
-      "fetchedAt": "2026-12-21T16:28:27.521Z",
+      "fetchedAt": "2026-12-22T03:04:18.691Z",
       "status": "ok",
-      "stars": 80709,
-      "forks": 7124,
-      "openIssues": 309,
+      "stars": 80783,
+      "forks": 7133,
+      "openIssues": 360,
       "defaultBranch": "main",
       "description": "🎥      Make videos programmatically with React",
       "topics": [
@@ -209,24 +271,45 @@
         "commitsLast7Days": 30,
         "commitsLast30Days": 30,
         "avgCommitsPerDay30d": 1,
-        "latestCommitSha": "aefbb30",
-        "latestCommitTimestamp": "2026-12-21T16:00:16Z"
+        "sampleSpanHours": 3.7,
+        "commitsPerDaySample": 196.9,
+        "isSampleSaturated": true,
+        "latestCommitSha": "4d51623",
+        "latestCommitTimestamp": "2026-12-21T17:42:59Z",
+        "oldestCommitTimestamp": "2026-12-21T14:03:35Z"
       },
       "changeSummary": {
         "latestReleaseTag": "v4.0.551",
         "latestReleaseName": "v4.0.551",
         "latestReleasePublishedAt": "2026-12-21T15:32:23Z",
+        "latestReleaseNotesExcerpt": "## What's Changed - [Add Google Antigravity plugin and open projects in Antigravity](https://remotion.dev/docs/agents/antigravity-plugin) by @JonnyBurger in https://github.com/remotion-dev/remotion/pull/14169 - Upgrade M",
+        "commitTypeCounts": {
+          "feat": 0,
+          "fix": 0,
+          "refactorOrPerf": 0,
+          "other": 30
+        },
         "recentCommitHighlights": [
-          "Merge pull request #14499 from remotion-dev/codex/chromium-ci-linux-arm",
-          "Merge pull request #14491 from alec-watts/codex/text-origin-dec22",
-          "Merge pull request #14446 from gaurav0107/fix/14443-eslint-config-flat-bundles-semver-6-3-1",
-          "Merge pull request #14484 from alec-watts/codex/verify-layer-readiness-dec21"
+          "Merge pull request #14405 from alec-watts/codex/nested-css-filters-dec18",
+          "Merge main and bound projected filter layers while preserving visible input",
+          "Merge pull request #14433 from alec-watts/codex/fractional-card-dec19",
+          "Merge main and preserve projection origins through snapped layer captures",
+          "Merge pull request #14452 from alec-watts/codex/nested-layer-order-dec19",
+          "Merge pull request #14425 from alec-watts/codex/flat-rotation-dec19"
+        ],
+        "architecturalAdditions": [],
+        "detectedManifests": [
+          ".github",
+          "package.json",
+          "packages",
+          "tsconfig.json",
+          "turbo.json"
         ]
       },
       "techStack": {
         "primaryLanguage": "TypeScript",
         "languages": {
-          "TypeScript": 60674886,
+          "TypeScript": 60878626,
           "Rust": 7091643,
           "PHP": 5745252,
           "MDX": 5175652,
@@ -260,27 +343,29 @@
         "maintenanceOverheadScore": 23
       },
       "moduleBreakdown": [
-        "Pipeline Fit: TypeScript-native • Docker-ready",
-        "Velocity: 30 commits (30d sample) • 80,709 stars",
-        "Audience Angle: High demand for Power Automate / No-Code Roman Urdu tutorials",
-        "Maintenance: Low overhead with permissive license & active updates"
+        "Pipeline Fit: TypeScript-native • Node.js-compatible • Docker-ready",
+        "Velocity: 30+ commits (30d; ~196.9/day in latest sample) • 80,783 stars • 360 open issues",
+        "Audience Angle (Roman Urdu / No-Code): Medium-High fit: Code/No-Code hybrid \"Auto-generated YouTube Shorts\" demos in Roman Urdu.",
+        "Maintenance & License: Low technical overhead • License: REJECTED (NOASSERTION) — only MIT or Apache-2.0 cleared by JARVIS PAAJI Gatekeeper"
       ],
       "integrationRecommendation": {
-        "recommended": true,
+        "recommended": false,
+        "eligibility": "REJECTED_LICENSE",
+        "licenseCompliant": false,
         "priority": "HIGH",
         "targetStage": "Stage 3 — Programmatic Video Rendering",
-        "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 3 — Programmatic Video Rendering.",
+        "romanUrduContentAngle": "Medium-High fit: Code/No-Code hybrid \"Auto-generated YouTube Shorts\" demos in Roman Urdu.",
+        "headline": "BLOCKED by License Gatekeeper: Utility 98% (>70%) but license \"NOASSERTION\" fails strict MIT/Apache-2.0 rule.",
         "steps": [
-          "Wrap remotion-dev/remotion behind a server-side adapter keeping API keys in process.env only.",
-          "Map outputs to IT Cafeteria's 4-stage pipeline contract (10s Roman Urdu scenes / JSON directives).",
-          "Create a Cat 7/8 Roman Urdu No-Code tutorial topic in Stage 1 research cache for audience testing."
+          "Automated escalation BLOCKED — do not bundle remotion-dev/remotion code into production pipeline.",
+          "Use insights strictly for Roman Urdu educational/tutorial content or require explicit legal/Admin override."
         ]
       }
     },
     {
       "repo": "shotstack/shotstack-sdk-typescript",
       "url": "https://github.com/shotstack/shotstack-sdk-typescript",
-      "fetchedAt": "2026-12-21T16:28:28.054Z",
+      "fetchedAt": "2026-12-22T03:04:19.185Z",
       "status": "ok",
       "stars": 1,
       "forks": 0,
@@ -294,18 +379,42 @@
         "commitsLast7Days": 0,
         "commitsLast30Days": 0,
         "avgCommitsPerDay30d": 0,
+        "sampleSpanHours": 17808.4,
+        "commitsPerDaySample": 0,
+        "isSampleSaturated": false,
         "latestCommitSha": "f01c880",
-        "latestCommitTimestamp": "2026-04-08T04:38:05Z"
+        "latestCommitTimestamp": "2026-04-08T04:38:05Z",
+        "oldestCommitTimestamp": "2024-03-27T04:14:26Z"
       },
       "changeSummary": {
         "latestReleaseTag": null,
         "latestReleaseName": null,
         "latestReleasePublishedAt": null,
+        "latestReleaseNotesExcerpt": null,
+        "commitTypeCounts": {
+          "feat": 1,
+          "fix": 0,
+          "refactorOrPerf": 0,
+          "other": 13
+        },
         "recentCommitHighlights": [
           "Merge pull request #2 from shotstack/fix/automated-sdk-regeneration",
           "feat: add automated SDK regeneration workflow.",
           "Revert anyOf, oneOf models",
-          "Remove npm incompatible beta from version"
+          "Remove npm incompatible beta from version",
+          "Merge pull request #1 from shotstack/v0.2.6.beta",
+          "Revert oneOf, anyOff files"
+        ],
+        "architecturalAdditions": [
+          "Merge pull request #2 from shotstack/fix/automated-sdk-regeneration",
+          "feat: add automated SDK regeneration workflow.",
+          "Sync API changes with SDK",
+          "Add ingest example to readme"
+        ],
+        "detectedManifests": [
+          ".github",
+          "package.json",
+          "tsconfig.json"
         ]
       },
       "techStack": {
@@ -317,25 +426,29 @@
         "nodeCompatible": true,
         "dockerCompatible": false
       },
-      "utilityScore": 61,
+      "utilityScore": 59,
       "utilityBreakdown": {
         "automationEfficiencyGain": 36,
         "noCodeAudienceFit": 10,
-        "maintenanceOverheadScore": 15
+        "maintenanceOverheadScore": 13
       },
       "moduleBreakdown": [
-        "Pipeline Fit: TypeScript-native • Check Dockerfile",
-        "Velocity: 0 commits (30d sample) • 1 stars",
-        "Audience Angle: Targeted technical / backend automation audience",
-        "Maintenance: Moderate upkeep — isolate behind API adapter"
+        "Pipeline Fit: TypeScript-native • Node.js-compatible • Needs Dockerfile",
+        "Velocity: 0 commits (30d sample) • 1 stars • 44 open issues",
+        "Audience Angle (Roman Urdu / No-Code): Medium-High fit: Code/No-Code hybrid \"Auto-generated YouTube Shorts\" demos in Roman Urdu.",
+        "Maintenance & License: Moderate upkeep — isolate behind API adapter • License: REJECTED (UNSPECIFIED) — only MIT or Apache-2.0 cleared by JARVIS PAAJI Gatekeeper",
+        "Recent Architecture: Merge pull request #2 from shotstack/fix/automated-sdk-regeneration | feat: add automated SDK regeneration workflow."
       ],
       "integrationRecommendation": {
         "recommended": false,
+        "eligibility": "HOLD",
+        "licenseCompliant": false,
         "priority": "SKIP",
         "targetStage": "Stage 3 — Programmatic Video Rendering",
-        "headline": "Utility 61% (<= 70%) — monitor passively; no integration recommended yet.",
+        "romanUrduContentAngle": "Medium-High fit: Code/No-Code hybrid \"Auto-generated YouTube Shorts\" demos in Roman Urdu.",
+        "headline": "Utility 59% (<=70%) — hold on passive 15–20 min watchlist; no integration recommended yet.",
         "steps": [
-          "Keep in passive 15–20 min watchlist and re-evaluate on next major release."
+          "Keep in passive 15–20 min watchlist and re-evaluate on next major release or activity spike."
         ]
       }
     }
@@ -343,7 +456,16 @@
   "topRecommendation": {
     "repo": "n8n-io/n8n",
     "utilityScore": 98,
+    "eligibility": "REJECTED_LICENSE",
     "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
-    "headline": "Utility 98% > 70% threshold — recommend automated integration into Stage 1/4 — Workflow & Webhook Orchestration."
+    "headline": "BLOCKED by License Gatekeeper: Utility 98% (>70%) but license \"NOASSERTION\" fails strict MIT/Apache-2.0 rule."
+  },
+  "supervisorReport": {
+    "generatedAt": "2026-12-22T03:04:19.669Z",
+    "eligibilityThreshold": 70,
+    "eligibleCount": 0,
+    "conditionalCount": 3,
+    "holdCount": 1,
+    "summary": "0 MIT/Apache-2.0 eligible, 3 rejected (license gatekeeper), 1 hold/skip out of 4 monitored repositories (threshold: >70%)."
   }
 }

@@ -49,6 +49,7 @@ import {
   recordSelfHealingAudit,
 } from './server_master_pipeline';
 import { registerGitHubSupervisorRoutes } from './server_github_supervisor';
+import { registerJarvisPaajiRoutes } from './server_jarvis_paaji';
 import { getBeatsForCategory, resolveEffectiveCategory } from './src/lib/categoryStoryModules';
 import {
   getScriptProvidersStatus,
@@ -590,8 +591,8 @@ app.post('/api/agent/copilot/live-session', async (req, res) => {
     }
 
     // Dynamic continuous dialogue synced with live studio context
-    let liveAdvice = `Waqar Bhai! "${currentTopic}" par agla punchy point ye hai: pehle result dikhaein, phir step batayein! Agli research cycle "${liveCtx.topicResearch.nextPattern?.name || 'Auto'}" par ready hai aur 16-app Secrets mein agli turn "${liveCtx.secrets16Rotation.nextApp}" ki hai.`;
-    const ctxSummary = `Live Studio Context -> Channel: ${liveCtx.channelId}, Category: ${categoryName || 'Active'}, Next Research Pattern: ${liveCtx.topicResearch.nextPattern?.name || 'Auto'}, Next Cat 7 App: ${liveCtx.secrets16Rotation.nextApp}, Active YT Plugins: ${liveCtx.youtubePlugins.activeCount}/${liveCtx.youtubePlugins.total}, YT Jobs: ${liveCtx.youtubeJobsCount}.`;
+    let liveAdvice = `Jaani! JARVIS PAAJI report: "${currentTopic}" par agla punchy point ye hai — pehle result dikhaein, phir step batayein! Agli research cycle "${liveCtx.topicResearch.nextPattern?.name || 'Auto'}" par ready hai aur 16-app Secrets mein agli turn "${liveCtx.secrets16Rotation.nextApp}" ki hai.`;
+    const ctxSummary = `Identity: JARVIS PAAJI (Go-Live Meta-Supervisor for IT Cafeteria Studio, owner Waqar Majeed / Jaani). Live Studio Context -> Channel: ${liveCtx.channelId}, Category: ${categoryName || 'Active'}, Next Research Pattern: ${liveCtx.topicResearch.nextPattern?.name || 'Auto'}, Next Cat 7 App: ${liveCtx.secrets16Rotation.nextApp}, Active YT Plugins: ${liveCtx.youtubePlugins.activeCount}/${liveCtx.youtubePlugins.total}, YT Jobs: ${liveCtx.youtubeJobsCount}.`;
     const promptText = userPrompt?.trim()
       ? `${ctxSummary}\nHost (Waqar Majeed) asked live: "${userPrompt.trim()}". Give an immediate, clear, practical answer in plain Roman Urdu (under 65 words) referencing the live studio state if relevant.`
       : `${ctxSummary}\nCurrent Live Topic: "${currentTopic}". Elapsed Time: ${elapsedTime}s. Give 1 crisp, high-engagement talking point or hook in Roman Urdu (under 38 words) for Waqar Majeed to say right now.`;
@@ -2804,6 +2805,7 @@ registerYouTubePublishingRoutes(app);
 registerYouTubePluginsRoutes(app);
 registerMasterPipelineRoutes(app);
 registerGitHubSupervisorRoutes(app);
+registerJarvisPaajiRoutes(app);
 
 // Never let unmatched /api/* routes fall through to SPA HTML (<!doctype html>)
 app.all('/api/*', (req, res) => {

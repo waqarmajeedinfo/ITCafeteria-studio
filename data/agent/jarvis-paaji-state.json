@@ -1,0 +1,362 @@
+{
+  "schemaVersion": "1.1",
+  "identity": {
+    "name": "JARVIS PAAJI",
+    "role": "Go-Live Meta-Supervisor — Autonomous Governance, Human Communication & WhatsApp Broadcast Engine",
+    "owner": "Waqar Majeed (Jaani)",
+    "framework": "Roman Urdu Power Automate / No-Code Content Engine"
+  },
+  "config": {
+    "autoBroadcastEnabled": true,
+    "strictLicenseGateEnabled": true,
+    "autoSelfHealEnabled": true,
+    "githubPollingEnabled": true,
+    "pollingIntervalMinutes": 18,
+    "kpiThresholdPercent": 80,
+    "utilityThresholdPercent": 70,
+    "whatsappNumber": ""
+  },
+  "memoryPolicy": "ABSOLUTE_OVERWRITE_NO_APPEND",
+  "auditCycleNumber": 2,
+  "lastAuditAt": "2026-12-22T04:02:01.181Z",
+  "nextBroadcastPktIso": "2026-12-23T01:00:00.000Z",
+  "nextBroadcastPktLabel": "2026-12-23 06:00 AM PKT",
+  "pollingIntervalMinutes": 18,
+  "systemHealth": {
+    "rssMb": 394.1,
+    "heapUsedMb": 122.3,
+    "heapTotalMb": 145.3,
+    "overwritePolicy": "ABSOLUTE_OVERWRITE_NO_APPEND",
+    "subAgentBuffersFlushed": [
+      "jarvis-paaji-meta",
+      "github-monitor",
+      "kpi-ledger"
+    ],
+    "lastFlushedAt": "2026-12-22T04:02:01.180Z",
+    "uiFreezeRisk": "LOW"
+  },
+  "intelligenceDigest": {
+    "totalMonitored": 4,
+    "githubCycleNumber": 5,
+    "githubTokenConfigured": true,
+    "clearedModules": [],
+    "rejectedLicenseModules": [
+      {
+        "repo": "n8n-io/n8n",
+        "license": "NOASSERTION",
+        "utilityScore": 98
+      },
+      {
+        "repo": "activepieces/activepieces",
+        "license": "NOASSERTION",
+        "utilityScore": 98
+      },
+      {
+        "repo": "remotion-dev/remotion",
+        "license": "NOASSERTION",
+        "utilityScore": 98
+      }
+    ],
+    "watchlistHoldModules": [
+      "shotstack/shotstack-sdk-typescript"
+    ]
+  },
+  "kpiLedger": {
+    "thresholdPercent": 80,
+    "averagePrecision": 91,
+    "belowThresholdCount": 3,
+    "agents": [
+      {
+        "id": "subagent-github-monitor",
+        "name": "GitHub Intelligence & Monitor Sub-Agent",
+        "category": "External Intelligence",
+        "runCount": 5,
+        "successCount": 4,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "0 MIT/Apache-2.0 eligible, 3 rejected (license gatekeeper), 1 hold/skip out of 4 monitored repositories (threshold: >70%).",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-live-insights-sync",
+        "name": "Live Insights YouTube & TikTok Sync",
+        "category": "Analytics & Sync",
+        "runCount": 4,
+        "successCount": 4,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Integration status verified (YouTube configured).",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-daily-autopilot-check",
+        "name": "Daily Autopilot Queue Replenishment",
+        "category": "Autopilot Engine",
+        "runCount": 3,
+        "successCount": 3,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Standby / Replenishment evaluation active.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-competitor-scan",
+        "name": "24h Competitor Intelligence Scan",
+        "category": "Intelligence",
+        "runCount": 5,
+        "successCount": 5,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Competitor transcripts & metadata scanned.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-story-package-generator",
+        "name": "10-Scene Flow Script & Continuity Builder",
+        "category": "Content Creation",
+        "runCount": 14,
+        "successCount": 12,
+        "errorCount": 2,
+        "utilityPrecision": 75,
+        "status": "TUNING_APPLIED",
+        "lastResult": "Generated \"Windows PowerToys Text Extractor OCR Secret Shor\" via gemini (BLOCKED)",
+        "injectedPromptOverride": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 75% < 80%] Sub-Agent: 10-Scene Flow Script & Continuity Builder Root Signal: \"Generated \"Windows PowerToys Text Extractor OCR Secret Shor\" via gemini (BLOCKED)\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+        "lastTunedAt": "2026-12-22T04:02:01.180Z"
+      },
+      {
+        "id": "fn-execute-action-now",
+        "name": "Autopilot Immediate Task Executor",
+        "category": "Execution",
+        "runCount": 6,
+        "successCount": 6,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Action executor operational.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-companion-memory",
+        "name": "AI Companion Memory & Directives Engine",
+        "category": "Memory & Rules",
+        "runCount": 9,
+        "successCount": 9,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Proactive guidance and directives synced.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-phonetic-dictionary",
+        "name": "Roman Urdu Phonetic Rules Processor",
+        "category": "Voice & Script",
+        "runCount": 14,
+        "successCount": 14,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Phonetic rules synced from disk.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-channel-rss-sync",
+        "name": "YouTube Channel RSS Feed Importer",
+        "category": "Channel Sync",
+        "runCount": 2,
+        "successCount": 2,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Channel RSS feed synchronized.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-gemini-key-health",
+        "name": "Gemini API Key & Quota Health Monitor",
+        "category": "Diagnostics",
+        "runCount": 2,
+        "successCount": 2,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Gemini API key status checked.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-architect-orchestrator",
+        "name": "Autonomous YouTube & Business Architect (16 Skills)",
+        "category": "Autonomous Architect",
+        "runCount": 5,
+        "successCount": 3,
+        "errorCount": 0,
+        "utilityPrecision": 60,
+        "status": "TUNING_APPLIED",
+        "lastResult": "Orchestrated 5 skill(s) for \"Windows 11 Memory Compression & Startup Optimizati\" -> VERIFIED",
+        "injectedPromptOverride": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 60% < 80%] Sub-Agent: Autonomous YouTube & Business Architect (16 Skills) Root Signal: \"Orchestrated 5 skill(s) for \"Windows 11 Memory Compression & Startup Optimizati\" -> VERIFIED\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+        "lastTunedAt": "2026-12-22T04:02:01.180Z"
+      },
+      {
+        "id": "fn-multi-stage-verifier",
+        "name": "5-Stage Verification & Anti-Repetition Gate",
+        "category": "Autonomous Architect",
+        "runCount": 5,
+        "successCount": 4,
+        "errorCount": 0,
+        "utilityPrecision": 80,
+        "status": "HEALTHY",
+        "lastResult": "Verification BLOCKED: 3 rule conflict(s), 0 repetition alert(s), 0 execution defect(s).",
+        "injectedPromptOverride": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 80% < 95%] Sub-Agent: 5-Stage Verification & Anti-Repetition Gate Root Signal: \"Verification BLOCKED: 3 rule conflict(s), 0 repetition alert(s), 0 execution defect(s).\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+        "lastTunedAt": "2026-12-22T04:02:01.103Z"
+      },
+      {
+        "id": "fn-execution-pattern-analyzer",
+        "name": "Self-Improving Execution Pattern & Defect Analyzer",
+        "category": "Autonomous Architect",
+        "runCount": 4,
+        "successCount": 2,
+        "errorCount": 0,
+        "utilityPrecision": 50,
+        "status": "TUNING_APPLIED",
+        "lastResult": "Auto-heal ran (1 actions applied); 0 remaining defect(s).",
+        "injectedPromptOverride": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 50% < 80%] Sub-Agent: Self-Improving Execution Pattern & Defect Analyzer Root Signal: \"Auto-heal ran (1 actions applied); 0 remaining defect(s).\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+        "lastTunedAt": "2026-12-22T04:02:01.180Z"
+      },
+      {
+        "id": "fn-youtube-outlier-radar",
+        "name": "YouTube Outlier & Competitor Breakout Topic Finder",
+        "category": "Topic Research",
+        "runCount": 2,
+        "successCount": 2,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Outlier scan found 6 breakout topics (44 live RSS/autocomplete signals).",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      },
+      {
+        "id": "fn-rotating-topic-explorer",
+        "name": "YouTube Retention & 10-Pattern Topic Radar",
+        "category": "Topic Research",
+        "runCount": 7,
+        "successCount": 7,
+        "errorCount": 0,
+        "utilityPrecision": 100,
+        "status": "HEALTHY",
+        "lastResult": "Pattern #8 (Cybersecurity, Scam Alerts & Privacy Shield): 6 fresh topics from 37 live signals.",
+        "injectedPromptOverride": null,
+        "lastTunedAt": null
+      }
+    ]
+  },
+  "integrationBlueprints": [
+    {
+      "repo": "n8n-io/n8n",
+      "utilityScore": 98,
+      "license": "NOASSERTION",
+      "licenseCleared": false,
+      "gatekeeperStatus": "REJECTED_LICENSE",
+      "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
+      "adminDecision": "PENDING_ADMIN_REVIEW",
+      "adminNote": "",
+      "decidedAt": null,
+      "migrationRoadmap": [
+        "1. BLOCKED: License \"NOASSERTION\" MIT/Apache-2.0 rule pass nahi karta.",
+        "2. Code bundle na karein — sirf Roman Urdu No-Code/Power Automate tutorial ideas ke liye use karein.",
+        "3. Agar commercial/self-host review complete ho to hi Admin override toggle karein."
+      ]
+    },
+    {
+      "repo": "activepieces/activepieces",
+      "utilityScore": 98,
+      "license": "NOASSERTION",
+      "licenseCleared": false,
+      "gatekeeperStatus": "REJECTED_LICENSE",
+      "targetStage": "Stage 1/4 — Workflow & Webhook Orchestration",
+      "adminDecision": "PENDING_ADMIN_REVIEW",
+      "adminNote": "",
+      "decidedAt": null,
+      "migrationRoadmap": [
+        "1. BLOCKED: License \"NOASSERTION\" MIT/Apache-2.0 rule pass nahi karta.",
+        "2. Code bundle na karein — sirf Roman Urdu No-Code/Power Automate tutorial ideas ke liye use karein.",
+        "3. Agar commercial/self-host review complete ho to hi Admin override toggle karein."
+      ]
+    },
+    {
+      "repo": "remotion-dev/remotion",
+      "utilityScore": 98,
+      "license": "NOASSERTION",
+      "licenseCleared": false,
+      "gatekeeperStatus": "REJECTED_LICENSE",
+      "targetStage": "Stage 3 — Programmatic Video Rendering",
+      "adminDecision": "PENDING_ADMIN_REVIEW",
+      "adminNote": "",
+      "decidedAt": null,
+      "migrationRoadmap": [
+        "1. BLOCKED: License \"NOASSERTION\" MIT/Apache-2.0 rule pass nahi karta.",
+        "2. Code bundle na karein — sirf Roman Urdu No-Code/Power Automate tutorial ideas ke liye use karein.",
+        "3. Agar commercial/self-host review complete ho to hi Admin override toggle karein."
+      ]
+    }
+  ],
+  "adminDecisions": {},
+  "promptOverrides": {
+    "fn-story-package-generator": {
+      "injectedPrompt": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 75% < 80%] Sub-Agent: 10-Scene Flow Script & Continuity Builder Root Signal: \"Generated \"Windows PowerToys Text Extractor OCR Secret Shor\" via gemini (BLOCKED)\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+      "reason": "KPI 75% (12/14 runs)",
+      "tunedAt": "2026-12-22T04:02:01.180Z"
+    },
+    "fn-architect-orchestrator": {
+      "injectedPrompt": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 60% < 80%] Sub-Agent: Autonomous YouTube & Business Architect (16 Skills) Root Signal: \"Orchestrated 5 skill(s) for \"Windows 11 Memory Compression & Startup Optimizati\" -> VERIFIED\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+      "reason": "KPI 60% (3/5 runs)",
+      "tunedAt": "2026-12-22T04:02:01.180Z"
+    },
+    "fn-multi-stage-verifier": {
+      "injectedPrompt": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 80% < 95%] Sub-Agent: 5-Stage Verification & Anti-Repetition Gate Root Signal: \"Verification BLOCKED: 3 rule conflict(s), 0 repetition alert(s), 0 execution defect(s).\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+      "reason": "KPI 80% (4/5 runs)",
+      "tunedAt": "2026-12-22T04:02:01.103Z"
+    },
+    "fn-execution-pattern-analyzer": {
+      "injectedPrompt": "[JARVIS PAAJI AUTO-TUNING OVERRIDE | KPI 50% < 80%] Sub-Agent: Self-Improving Execution Pattern & Defect Analyzer Root Signal: \"Auto-heal ran (1 actions applied); 0 remaining defect(s).\" Directives: (1) Flush prior working memory before executing next cycle. (2) Enforce strict JSON schema & zero duplicate triggers. (3) Retry once with exponential backoff on transient failures, then escalate cleanly to Go-Live Meta-Supervisor. (4) Keep all copy aligned with Roman Urdu Power Automate / No-Code standards.",
+      "reason": "KPI 50% (2/4 runs)",
+      "tunedAt": "2026-12-22T04:02:01.180Z"
+    }
+  },
+  "whatsappBroadcast": {
+    "status": "QUEUED_FOR_0600_PKT",
+    "scheduledForPkt": "2026-12-23 06:00 AM PKT",
+    "boundNumberMasked": null,
+    "numberBound": false,
+    "generatedAt": "2026-12-22T04:02:01.181Z",
+    "characterCount": 1581,
+    "messageText": "*JARVIS PAAJI — Daily Go-Live Briefing*\nSchedule: 2026-12-23 06:00 AM PKT | IT Cafeteria Studio\n\n*1) System Health & RAM Integrity*\nRAM: 122.3MB / 145.3MB (RSS 394.1MB) | Risk: LOW\nMemory Buffers: OVERWRITE complete (jarvis-paaji-meta, github-monitor, kpi-ledger). Zero append / zero freeze.\n\n*2) GitHub Intel & License Gatekeeper (Cycle #5)*\n• n8n-io/n8n: 98% | ~58.7/day | Lic: NOASSERTION | New: feat(editor): Add wakeup timers UI for agent ses\n• activepieces/activepieces: 98% | ~14.8/day | Lic: NOASSERTION | New: feat: New translation files (#18548)\n• remotion-dev/remotion: 98% | ~196.9/day | Lic: NOASSERTION\n• shotstack/shotstack-sdk-typescript: 59% | ~0/day | Lic: NONE | New: Merge pull request #2 from shotstack/fix/automat\nBLOCKED (Strict MIT/Apache-2.0): n8n-io/n8n (NOASSERTION), activepieces/activepieces (NOASSERTION), remotion-dev/remotion (NOASSERTION)\n\n*3) Sub-Agent KPI & Self-Healing Ledger*\nAvg Precision: 91% | Below 80%: 3/15\n• GitHub Monitor cadence set to 18 min (ACTIVE).\n• Injected tuned System Prompt for \"10-Scene Flow Script & Continuity Builder\" (KPI 75% < 80%).\n• Injected tuned System Prompt for \"Autonomous YouTube & Business Architect (16 Skills)\" (KPI 60% < 80%).\n\n*4) Actionable Blueprints (>70% Utility)*\n• n8n-io/n8n (98%) → License Blocked — Tutorial Angle Only [PENDING_ADMIN_REVIEW]\n• activepieces/activepieces (98%) → License Blocked — Tutorial Angle Only [PENDING_ADMIN_REVIEW]\n• remotion-dev/remotion (98%) → License Blocked — Tutorial Angle Only [PENDING_ADMIN_REVIEW]\n\n_Jaani, Admin override ready hai. Zero filler — direct action._"
+  },
+  "selfHealingSummary": {
+    "totalFailureEvents": 8,
+    "activeFailureCodes": [
+      "LOCK_CONFLICT",
+      "AUTH_TOKEN_MISSING"
+    ],
+    "lastAutoHealAt": "2026-12-22T03:04:08.401Z",
+    "actionsTaken": [
+      "GitHub Monitor cadence set to 18 min (ACTIVE).",
+      "Injected tuned System Prompt for \"10-Scene Flow Script & Continuity Builder\" (KPI 75% < 80%).",
+      "Injected tuned System Prompt for \"Autonomous YouTube & Business Architect (16 Skills)\" (KPI 60% < 80%).",
+      "Injected tuned System Prompt for \"Self-Improving Execution Pattern & Defect Analyzer\" (KPI 50% < 80%)."
+    ]
+  }
+}

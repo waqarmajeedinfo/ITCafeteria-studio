@@ -518,7 +518,7 @@ export function loadProfileLibrary(channelId: string): DynamicPublishedStory[] {
       isPlatformGenerated: false,
       covered_points: IT_CAFETERIA_CATALOG_COVERED_POINTS[v.id] || [v.points]
     }));
-    saveProfileLibrary('itcafeteria', defaultList);
+    saveProfileLibrary('itcafeteria', defaultList, false);
     return defaultList;
   }
 
@@ -558,7 +558,7 @@ export function loadProfileLibrary(channelId: string): DynamicPublishedStory[] {
         isPlatformGenerated: false
       }
     ];
-    saveProfileLibrary('beautyhub', beautySeed);
+    saveProfileLibrary('beautyhub', beautySeed, false);
     return beautySeed;
   }
 
@@ -568,13 +568,17 @@ export function loadProfileLibrary(channelId: string): DynamicPublishedStory[] {
 /**
  * Saves published stories for a specific profile.
  */
-export function saveProfileLibrary(channelId: string, stories: DynamicPublishedStory[]): void {
+export function saveProfileLibrary(
+  channelId: string,
+  stories: DynamicPublishedStory[],
+  syncRemote: boolean = true
+): void {
   if (typeof window === 'undefined') return;
   const key = `${PROFILE_LIBRARY_PREFIX}${channelId}`;
   try {
     localStorage.setItem(key, JSON.stringify(stories));
     window.dispatchEvent(new CustomEvent(PROFILE_LIBRARY_UPDATED_EVENT, { detail: { channelId, stories } }));
-    if (!isHydratingRemoteState()) {
+    if (syncRemote && !isHydratingRemoteState()) {
       pushStudioStatePatch({ profileLibraries: { [channelId]: stories } }, `profile_library_${channelId}_updated`);
     }
   } catch (e) {

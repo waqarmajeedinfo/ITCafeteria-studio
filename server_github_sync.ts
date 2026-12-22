@@ -44,6 +44,7 @@ interface GitHubCommitLog {
 interface GitHubSyncMeta {
   repo: string;
   branch: string;
+  autoPushEnabled?: boolean;
   lastSyncedAt: string | null;
   lastCommitSha: string | null;
   lastSyncError: string | null;
@@ -57,11 +58,13 @@ const GITHUB_REPO_MIRROR_ROOT = path.resolve(process.cwd(), 'data', 'github-repo
 function getGitHubConfig() {
   const token = (process.env.GITHUB_TOKEN || '').trim();
   const repo = (process.env.GITHUB_REPO || 'waqarmajeedinfo/ITCafeteria-studio').trim();
-  const branch = (process.env.GITHUB_BRANCH || 'main').trim() || 'main';
+  const branch = (process.env.GITHUB_STATE_BRANCH || process.env.GITHUB_BRANCH || 'main').trim() || 'main';
+  const envAutoSync = String(process.env.GITHUB_AUTO_SYNC || '').trim().toLowerCase() === 'true';
   return {
     token,
     repo,
     branch,
+    envAutoSync,
     remoteConfigured: Boolean(token && repo.includes('/')),
   };
 }
@@ -151,6 +154,7 @@ function loadSyncMeta(): GitHubSyncMeta {
         return {
           repo: cfg.repo,
           branch: cfg.branch,
+          autoPushEnabled: typeof parsed.autoPushEnabled === 'boolean' ? parsed.autoPushEnabled : cfg.envAutoSync,
           lastSyncedAt: parsed.lastSyncedAt || null,
           lastCommitSha: parsed.lastCommitSha || null,
           lastSyncError: parsed.lastSyncError || null,
@@ -162,11 +166,17 @@ function loadSyncMeta(): GitHubSyncMeta {
   return {
     repo: cfg.repo,
     branch: cfg.branch,
+    autoPushEnabled: cfg.envAutoSync,
     lastSyncedAt: null,
     lastCommitSha: null,
     lastSyncError: null,
     recentCommits: [],
   };
+}
+
+function isAutoPushEnabled(): boolean {
+  const meta = loadSyncMeta();
+  return Boolean(meta.autoPushEnabled);
 }
 
 function saveSyncMeta(meta: GitHubSyncMeta) {
@@ -386,6 +396,13 @@ export function scheduleGitHubSync(
   const normalized = targets.map(normalizeTarget);
   mirrorTargetsToLocalRepoMirror(normalized);
 
+  // Protect main branch from background state-commit conflicts with AI Studio Push.
+  // Live state still persists locally in data/studio/ and data/github-repo-mirror/,
+  // and manual POST /api/github/sync-now remains available on demand.
+  if (!isAutoPushEnabled()) {
+    return;
+  }
+
   for (const t of normalized) {
     pendingTargetMap.set(t.repoPath, t);
   }
@@ -506,6 +523,7 @@ export function getPublicSyncStatus() {
   return {
     repo: cfg.repo,
     branch: cfg.branch,
+    autoPushEnabled: Boolean(meta.autoPushEnabled),
     remoteConfigured: cfg.remoteConfigured,
     liveCrossDeviceActive: true,
     stateVersion: state.version,
@@ -619,5 +637,25 @@ export function registerGitHubSyncRoutes(app: Express) {
     } catch (err: any) {
       res.status(500).json({ error: err?.message || 'GitHub pull failed' });
     }
+  });
+
+  // 6. Toggle Background Auto-Push to GitHub (kept OFF by default to prevent main conflicts)
+  app.post('/api/github/auto-sync', (req: Request, res: Response) => {
+    const enabled = req.body?.enabled;
+    if (typeof enabled !== 'boolean') {
+      return res.status(400).json({ ok: false, error: 'enabled must be a boolean.' });
+    }
+    const meta = loadSyncMeta();
+    meta.autoPushEnabled = enabled;
+    saveSyncMeta(meta);
+    if (!enabled) {
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      pendingTargetMap.clear();
+      pendingMessages.length = 0;
+    }
+    res.json({ ok: true, autoPushEnabled: enabled, syncStatus: getPublicSyncStatus() });
   });
 }

@@ -35,14 +35,27 @@ interface RepoReport {
     commitsLast7Days: number;
     commitsLast30Days: number;
     avgCommitsPerDay30d: number;
+    sampleSpanHours?: number | null;
+    commitsPerDaySample?: number | null;
+    isSampleSaturated?: boolean;
     latestCommitSha: string | null;
     latestCommitTimestamp: string | null;
+    oldestCommitTimestamp?: string | null;
   };
   changeSummary: {
     latestReleaseTag: string | null;
     latestReleaseName: string | null;
     latestReleasePublishedAt: string | null;
+    latestReleaseNotesExcerpt?: string | null;
+    commitTypeCounts?: {
+      feat: number;
+      fix: number;
+      refactorOrPerf: number;
+      other: number;
+    };
     recentCommitHighlights: string[];
+    architecturalAdditions?: string[];
+    detectedManifests?: string[];
   };
   techStack: {
     primaryLanguage: string | null;
@@ -60,8 +73,11 @@ interface RepoReport {
   moduleBreakdown: string[];
   integrationRecommendation: {
     recommended: boolean;
+    eligibility?: 'ELIGIBLE' | 'REJECTED_LICENSE' | 'CONDITIONAL' | 'HOLD';
+    licenseCompliant?: boolean;
     priority: 'HIGH' | 'MEDIUM' | 'SKIP';
     targetStage: string;
+    romanUrduContentAngle?: string;
     headline: string;
     steps: string[];
   };
@@ -69,6 +85,8 @@ interface RepoReport {
 
 interface SupervisorSnapshot {
   schemaVersion: string;
+  subAgentRole?: string;
+  supervisorTarget?: string;
   memoryPolicy: 'OVERWRITE_REPLACE_ONLY';
   cycleNumber: number;
   lastCycleAt: string | null;
@@ -84,9 +102,18 @@ interface SupervisorSnapshot {
   topRecommendation: {
     repo: string;
     utilityScore: number;
+    eligibility?: 'ELIGIBLE' | 'REJECTED_LICENSE' | 'CONDITIONAL' | 'HOLD';
     targetStage: string;
     headline: string;
   } | null;
+  supervisorReport?: {
+    generatedAt: string | null;
+    eligibilityThreshold: number;
+    eligibleCount: number;
+    conditionalCount: number;
+    holdCount: number;
+    summary: string;
+  };
 }
 
 export const GitHubSupervisorPanel: React.FC = () => {
@@ -361,12 +388,15 @@ export const GitHubSupervisorPanel: React.FC = () => {
             <Sparkles className="w-5 h-5 text-emerald-300 shrink-0 mt-0.5" />
             <div>
               <div className="text-xs font-bold uppercase text-emerald-300">
-                Automated Integration Recommended ({snapshot.topRecommendation.utilityScore}% Utility)
+                {snapshot.topRecommendation.eligibility || 'RECOMMENDED'} — {snapshot.topRecommendation.utilityScore}% Utility
               </div>
               <div className="text-sm font-bold text-white mt-0.5">
                 {snapshot.topRecommendation.repo} → {snapshot.topRecommendation.targetStage}
               </div>
               <p className="text-[11px] text-slate-300 mt-0.5">{snapshot.topRecommendation.headline}</p>
+              {snapshot.supervisorReport?.summary && (
+                <p className="text-[10px] text-cyan-200/80 mt-1">{snapshot.supervisorReport.summary}</p>
+              )}
             </div>
           </div>
         </div>
@@ -458,7 +488,8 @@ export const GitHubSupervisorPanel: React.FC = () => {
                 {/* Velocity & Stack Compatibility */}
                 <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                   <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 font-semibold">
-                    {r.commitFrequency.commitsLast7Days} commits (7d) • {r.commitFrequency.commitsLast30Days} (30d)
+                    {r.commitFrequency.commitsLast7Days}{r.commitFrequency.isSampleSaturated ? '+' : ''} commits (7d) • {r.commitFrequency.commitsLast30Days}{r.commitFrequency.isSampleSaturated ? '+' : ''} (30d)
+                    {r.commitFrequency.commitsPerDaySample != null ? ` • ~${r.commitFrequency.commitsPerDaySample}/day` : ''}
                   </span>
                   {r.commitFrequency.latestCommitTimestamp && (
                     <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400">
@@ -470,6 +501,9 @@ export const GitHubSupervisorPanel: React.FC = () => {
                   </span>
                   <span className={`px-2 py-0.5 rounded font-semibold ${r.techStack.dockerCompatible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-500'}`}>
                     Docker {r.techStack.dockerCompatible ? '✓' : '—'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">
+                    License: {r.license || 'Unspecified'}
                   </span>
                   {r.changeSummary.latestReleaseTag && (
                     <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-semibold">
@@ -485,6 +519,15 @@ export const GitHubSupervisorPanel: React.FC = () => {
                   ))}
                 </ul>
 
+                {r.changeSummary.architecturalAdditions && r.changeSummary.architecturalAdditions.length > 0 && (
+                  <div className="bg-slate-950/70 border border-cyan-500/20 rounded-lg p-2.5 space-y-1">
+                    <div className="text-[10px] font-bold uppercase text-cyan-300">Architectural Additions</div>
+                    {r.changeSummary.architecturalAdditions.slice(0, 3).map((msg, i) => (
+                      <div key={i} className="text-[10px] text-slate-200 truncate">• {msg}</div>
+                    ))}
+                  </div>
+                )}
+
                 {r.changeSummary.recentCommitHighlights.length > 0 && (
                   <div className="bg-slate-950/70 border border-slate-800 rounded-lg p-2.5 space-y-1">
                     <div className="text-[10px] font-bold uppercase text-slate-400">Recent Changes</div>
@@ -497,14 +540,30 @@ export const GitHubSupervisorPanel: React.FC = () => {
                 {/* Integration Recommendation (> 70%) */}
                 <div
                   className={`rounded-xl p-3 border text-[11px] space-y-1 ${
-                    r.integrationRecommendation.recommended
+                    r.integrationRecommendation.eligibility === 'ELIGIBLE'
                       ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'
+                      : r.integrationRecommendation.eligibility === 'REJECTED_LICENSE'
+                      ? 'bg-rose-950/35 border-rose-500/40 text-rose-200'
+                      : r.integrationRecommendation.recommended
+                      ? 'bg-amber-950/30 border-amber-500/40 text-amber-200'
                       : 'bg-slate-950 border-slate-800 text-slate-400'
                   }`}
                 >
                   <div className="font-bold flex items-center justify-between">
-                    <span>{r.integrationRecommendation.recommended ? 'Integration Recommended' : 'Passive Watchlist'}</span>
-                    <span className="text-[10px] uppercase">{r.integrationRecommendation.priority}</span>
+                    <span>
+                      {r.integrationRecommendation.eligibility === 'ELIGIBLE'
+                        ? 'Eligible (MIT / Apache-2.0 Cleared)'
+                        : r.integrationRecommendation.eligibility === 'REJECTED_LICENSE'
+                        ? 'Blocked — Strict License Gatekeeper'
+                        : r.integrationRecommendation.eligibility === 'CONDITIONAL'
+                        ? 'Conditional (License Review)'
+                        : r.integrationRecommendation.recommended
+                        ? 'Integration Recommended'
+                        : 'Hold — Passive Watchlist'}
+                    </span>
+                    <span className="text-[10px] uppercase">
+                      {r.integrationRecommendation.eligibility || r.integrationRecommendation.priority}
+                    </span>
                   </div>
                   <p>{r.integrationRecommendation.headline}</p>
                 </div>
